@@ -12,10 +12,9 @@ import {
 } from 'react-native';
 
 import { type DateKey, useToday } from '@/lib/dates';
-import { portion } from '@/lib/food-lookup';
-import { macroLine, per100 } from '@/lib/foods';
+import { type Nutrition, portion } from '@/lib/food-lookup';
+import { macroLine } from '@/lib/foods';
 import {
-  type Macros,
   parseAmount,
   parseNumber,
   type SavedFood,
@@ -159,114 +158,113 @@ function ScanCard({ date }: { date: DateKey }) {
   );
 }
 
-/** Type the calories yourself, optionally with macros, and optionally save the food for later. */
+/**
+ * Type in the amount eaten and the food's values per 100 g (as printed on the label); the
+ * portion's calories and macros are calculated from those. The food can also be saved for later.
+ */
 function ManualCard({ date }: { date: DateKey }) {
   const t = useTheme();
   const { addFood, saveFood } = useStore();
 
-  const [kcalText, setKcalText] = useState('');
   const [nameText, setNameText] = useState('');
-  const [withMacros, setWithMacros] = useState(false);
+  const [gramsText, setGramsText] = useState('');
+  const [kcalText, setKcalText] = useState('');
   const [proteinText, setProteinText] = useState('');
   const [fatText, setFatText] = useState('');
   const [carbsText, setCarbsText] = useState('');
   const [saveNew, setSaveNew] = useState(false);
-  const [gramsText, setGramsText] = useState('');
   const [category, setCategory] = useState<string | null>(null);
 
-  const kcal = parseNumber(kcalText);
-  const grams = parseNumber(gramsText);
   const name = nameText.trim();
-  const optional = (value: number | null) => (value === null ? undefined : value);
-  const entered: Macros = withMacros
-    ? {
-        protein: optional(parseAmount(proteinText)),
-        fat: optional(parseAmount(fatText)),
-        carbs: optional(parseAmount(carbsText)),
-      }
-    : {};
-  // Saving needs a name and the portion size, so the food can be stored per 100 g.
-  const canSave = name !== '' && kcal !== null && grams !== null;
-  const saved = canSave ? per100({ kcal, ...entered }, grams) : null;
+  const grams = parseNumber(gramsText);
+  const kcalPer100 = parseAmount(kcalText);
+  const nutrition: Nutrition | null =
+    kcalPer100 === null
+      ? null
+      : {
+          kcal: kcalPer100,
+          protein: parseAmount(proteinText),
+          fat: parseAmount(fatText),
+          carbs: parseAmount(carbsText),
+        };
+  const eaten = nutrition !== null && grams !== null ? portion(nutrition, grams) : null;
+  const canAdd = eaten !== null && (!saveNew || name !== '');
 
   const submitFood = () => {
-    if (kcal === null || (saveNew && !canSave)) return;
-    const rounded = Math.round(kcal);
-    if (saveNew && saved !== null) {
-      addFood(date, rounded, name, { ...entered, grams: grams ?? undefined });
-      saveFood({ name, category, barcode: null, ...saved });
-    } else {
-      addFood(date, rounded, name, entered);
-    }
-    setKcalText('');
+    if (!canAdd || nutrition === null) return;
+    const { kcal, ...macros } = eaten;
+    addFood(date, kcal, name, macros);
+    if (saveNew) saveFood({ name, category, barcode: null, ...nutrition });
     setNameText('');
+    setGramsText('');
+    setKcalText('');
     setProteinText('');
     setFatText('');
     setCarbsText('');
-    setGramsText('');
     setSaveNew(false);
   };
 
   return (
     <View style={[styles.card, { backgroundColor: t.card }]}>
-      <OptionHeader icon="create-outline" title="Enter manually" subtitle="Type in the calories yourself" />
+      <OptionHeader
+        icon="create-outline"
+        title="Enter manually"
+        subtitle="Type the amount and the values per 100 g from the label"
+      />
       <View style={styles.row}>
-        <Field
-          flex={2}
-          value={kcalText}
-          onChangeText={setKcalText}
-          placeholder="kcal"
-          keyboardType="number-pad"
-          returnKeyType="done"
-          onSubmitEditing={submitFood}
-          accessibilityLabel="Calories"
-        />
         <Field
           flex={3}
           value={nameText}
           onChangeText={setNameText}
           placeholder={saveNew ? 'Name' : 'What? (optional)'}
           returnKeyType="done"
-          onSubmitEditing={submitFood}
           accessibilityLabel="Food name"
         />
-        <Button
-          label="Add"
-          color={t.calories}
-          disabled={kcal === null || (saveNew && !canSave)}
-          onPress={submitFood}
-        />
+        <View style={styles.amount}>
+          <Field
+            value={gramsText}
+            onChangeText={setGramsText}
+            placeholder="g"
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            onSubmitEditing={submitFood}
+            accessibilityLabel="Amount eaten in grams"
+          />
+        </View>
       </View>
 
-      <Toggle label="Protein, fat and carbs" value={withMacros} color={t.calories} onChange={setWithMacros} />
-      {withMacros ? (
-        <View style={styles.row}>
-          <MacroField label="Protein" value={proteinText} onChangeText={setProteinText} onSubmit={submitFood} />
-          <MacroField label="Fat" value={fatText} onChangeText={setFatText} onSubmit={submitFood} />
-          <MacroField label="Carbs" value={carbsText} onChangeText={setCarbsText} onSubmit={submitFood} />
+      <Text style={[styles.subheading, { color: t.textSecondary }]}>PER 100 G</Text>
+      <View style={styles.row}>
+        <NumberField label="kcal" unit="kcal" value={kcalText} onChangeText={setKcalText} onSubmit={submitFood} />
+        <NumberField label="Protein" unit="g" value={proteinText} onChangeText={setProteinText} onSubmit={submitFood} />
+        <NumberField label="Fat" unit="g" value={fatText} onChangeText={setFatText} onSubmit={submitFood} />
+        <NumberField label="Carbs" unit="g" value={carbsText} onChangeText={setCarbsText} onSubmit={submitFood} />
+      </View>
+
+      <View style={styles.totalRow}>
+        <View style={styles.optionText}>
+          {eaten !== null ? (
+            <>
+              <Text style={[styles.total, { color: t.text }]}>
+                {eaten.kcal.toLocaleString()} kcal
+              </Text>
+              <Muted>{macroLine(eaten)}</Muted>
+            </>
+          ) : (
+            <Muted>Enter the grams and kcal per 100 g to see the total.</Muted>
+          )}
         </View>
-      ) : null}
+        <Button label="Add" color={t.calories} disabled={!canAdd} onPress={submitFood} />
+      </View>
 
       <Toggle label="Save this food for later" value={saveNew} color={t.calories} onChange={setSaveNew} />
       {saveNew ? (
         <>
-          <View style={styles.row}>
-            <Field
-              flex={1}
-              value={gramsText}
-              onChangeText={setGramsText}
-              placeholder="How many grams is this portion?"
-              keyboardType="decimal-pad"
-              returnKeyType="done"
-              onSubmitEditing={submitFood}
-              accessibilityLabel="Portion size in grams"
-            />
-          </View>
           <CategoryPicker value={category} onChange={setCategory} />
           <Muted>
-            {saved !== null
-              ? `Saved as ${saved.kcal} kcal per 100 g, so you can log any amount later.`
-              : 'Give the food a name, its calories and the portion size in grams to save it.'}
+            {name === ''
+              ? 'Give the food a name to save it.'
+              : 'Saved with its values per 100 g, so you can log any amount later.'}
           </Muted>
         </>
       ) : null}
@@ -392,14 +390,16 @@ function SavedFoodsCard({ date }: { date: DateKey }) {
   );
 }
 
-/** A grams field with its macro name underneath. */
-function MacroField({
+/** A number field with its name underneath. */
+function NumberField({
   label,
+  unit,
   value,
   onChangeText,
   onSubmit,
 }: {
   label: string;
+  unit: string;
   value: string;
   onChangeText: (text: string) => void;
   onSubmit: () => void;
@@ -409,11 +409,11 @@ function MacroField({
       <Field
         value={value}
         onChangeText={onChangeText}
-        placeholder="g"
+        placeholder={unit}
         keyboardType="decimal-pad"
         returnKeyType="done"
         onSubmitEditing={onSubmit}
-        accessibilityLabel={`${label} in grams`}
+        accessibilityLabel={`${label} per 100 grams`}
       />
       <Muted style={styles.macroLabel}>{label}</Muted>
     </View>
@@ -441,6 +441,10 @@ const styles = StyleSheet.create({
   savedName: { fontSize: 16, fontWeight: '600' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 4 },
   linkLabel: { fontSize: 15, fontWeight: '700' },
+  amount: { flex: 1.4 },
+  subheading: { fontSize: 12, fontWeight: '700', letterSpacing: 0.5, marginBottom: -4 },
+  totalRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  total: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
   macro: { flex: 1, gap: 4 },
   macroLabel: { textAlign: 'center' },
 });
