@@ -1,0 +1,113 @@
+@startuml domain_model
+title Calfs & Cals - Domain model
+hide circle
+hide methods
+skinparam classAttributeIconSize 0
+
+class User
+class Profile {
+    height
+    sex
+    birthday
+    activity level
+    date of goal
+    start page
+}
+class Goal {
+    maximum kcal per day
+    workouts per week
+    weight goal
+}
+class Weight_entry {
+    date
+    kg
+}
+class Food {
+    date
+    time
+    name
+    kcal
+    gram
+    protein
+    fat
+    carbohydrates
+}
+class Saved_food {
+    name
+    kcal per 100 gram
+    protein/fat/carbohydrates per 100 gram
+    barcode
+}
+class Food_category {
+    name
+}
+class Open_food_facts <<external>> {
+    barcode
+    name
+    nutrition per 100 gram
+}
+class Exercise {
+    name
+    target kg
+}
+class Activity {
+    name
+}
+class Routine {
+    name
+    last edited
+}
+class Planned_exercise {
+    sets
+    reps
+    kg
+    km
+    minutes
+}
+class Training_session {
+    date
+    end time
+    duration
+}
+abstract class Workout_entry {
+    date
+    time
+}
+class Workout_set {
+    reps
+    kg
+}
+class Cardio {
+    minutes
+    km
+}
+
+User "1" -- "1" Profile : has >
+User "1" -- "1" Goal : sets >
+User "1" -- "0..*" Weight_entry : logs >
+User "1" -- "0..*" Food : logs >
+User "1" -- "0..*" Saved_food : saves >
+User "1" -- "0..*" Routine : creates >
+User "1" -- "0..*" Workout_entry : logs >
+
+Saved_food "0..*" -- "0..1" Food_category : belongs to >
+Saved_food "0..1" .. "0..1" Open_food_facts : comes from >
+Food "0..*" .. "0..1" Open_food_facts : calculated from >
+Food "0..*" .. "0..1" Saved_food : calculated from >
+
+Routine "1" *-- "0..*" Planned_exercise : consists of >
+Planned_exercise "0..*" -- "0..1" Exercise : of (strength) >
+Planned_exercise "0..*" -- "0..1" Activity : of (cardio) >
+Training_session "0..*" -- "1" Routine : started from >
+Training_session "0..1" o-- "0..*" Workout_entry : contains >
+
+Workout_entry <|-- Workout_set
+Workout_entry <|-- Cardio
+Workout_set "0..*" -- "1" Exercise : of >
+Cardio "0..*" -- "1" Activity : of >
+
+note bottom of Training_session
+  Sets and cardio can also be logged
+  directly on a day without a session (0..1).
+end note
+@enduml

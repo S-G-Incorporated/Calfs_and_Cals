@@ -1,0 +1,33 @@
+@startuml sofus-deploy
+
+node "Expo server" as expo {
+}
+cloud "Phone app distributor" as dist{
+    node "Apple Appstore" as apple
+    node "Google Play Store" as google
+}
+node "The phone of the user(IOS / Android)" as phone{
+    node "Calfs & Cals (React Native App)" as app
+    node "Camera" as camera
+    database "Local Storage" as ls {
+    file "Calfs & Cals data saved as json" as file
+    }
+}
+node "Open Food Facts" as food{
+    node "Api endpoint"
+}
+
+expo ..> apple
+expo ..> google
+google ..> phone
+apple ..> phone
+app --> camera: Barcode scanning
+app --> food: Api call through the internet
+app --> ls: Reads/Writes data to local storage
+
+note right of dist
+    Planned for release of app
+end note
+    
+
+@enduml
