@@ -1,0 +1,35 @@
+@startuml Scanning of a barcode
+title Scanning of a barcode
+autonumber
+
+actor User
+participant "CalorieDayView" as Day
+participant "ScanScreen" as Scan
+participant "Open Food Facts" as API 
+participant "StoreProvider" as Store 
+
+User -> Day : User press on "Scan"
+Day -> Scan : Scanner opens on phone 
+opt camera permission not given (first time)
+    Scan --> User : "Allow Camera" pops up
+    User -> Scan : press "Allow Camera"
+    Scan -> Scan : requestPermission()
+end
+User -> Scan : User Scans the barcode
+Scan -> Store : Saved item gets called
+Store --> Scan : Returns the item
+
+    alt 200 OK
+        Scan -> API : GET product(barcode)
+        API --> Scan : productData
+    else 404 / network error
+        API --> User : error could not retrieve/404
+    end 
+
+
+User -> Scan : enter amount of grams and press "add"
+Scan -> Store : addFood(date, kcal, name, macros)
+Store --> Scan : saved
+Scan --> Day : close scan screen and return
+Day --> User : Shows new register of the item
+@enduml
