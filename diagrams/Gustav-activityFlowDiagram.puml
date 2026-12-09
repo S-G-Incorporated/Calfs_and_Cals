@@ -1,0 +1,55 @@
+@startuml activity diagram of working out
+title working out a routine 
+
+|User|
+start
+:<Choose routine>;
+:<Press Start>;
+
+|App|
+if (<Another routine is underway>) then (yes)
+    |User|
+    if (<Confirm new workout?>) then (no)
+        stop
+    else (yes)
+        |App|
+        :<Discard old routine>;
+        endif
+    else (no)
+    endif
+
+    |App|
+    :<Start workout and timer>;
+
+    |User|
+    repeat
+        :<Edit reps or weight>;
+        :<Cross off set>;
+        |App|
+        if (<Timer for rest turned on>) then (yes)
+            :<Start countdown>;
+            :<Vibration when done>;
+        endif
+        |User|
+    repeat while (<Multiple sets?>) is (yes) not (no)
+
+    if (<End or discard>) then (discard)
+    :<Confirm discard>;
+    |App|
+    :<Delete active workout>;
+    stop
+else (end)
+    :<Press Finish workout>;
+endif
+
+|App|
+:<Save crossed off sets as a session>;
+if (<Routine edited and "save in routine" chosen?>) then (yes)
+    :<Update routine>;
+endif
+:<Clear active workouts>;
+
+|User|
+:<See list of routines>;
+stop
+@enduml
