@@ -48,3 +48,11 @@ jobs:
           name: app-build-${{ github.sha }}
           path: dist
           retention-days: 14
+
+      - name: Attach build to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -r app-build-${{ github.event.release.tag_name }}.zip dist
+          gh release upload ${{ github.event.release.tag_name }} app-build-${{ github.event.release.tag_name }}.zip --clobber
