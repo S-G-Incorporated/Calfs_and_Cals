@@ -40,17 +40,18 @@ function num(value: unknown): number | null {
  */
 export async function lookupBarcode(barcode: string, signal?: AbortSignal): Promise<LookupResult> {
   const url =
-    `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json` +
+    `https://world.openfoodfacts.org/api/v3/product/${encodeURIComponent(barcode)}` +
     '?fields=product_name,brands,nutriments';
   try {
     const response = await fetch(url, { signal, headers: { 'User-Agent': USER_AGENT } });
-    // Unknown barcodes come back as 404 with a JSON body, so only bail on server trouble.
+    // Unknown or invalid barcodes come back as 404 with a JSON body, so only bail on server trouble.
     if (!response.ok && response.status !== 404) return { status: 'error' };
+    // API v3 reports 'success', 'success_with_warnings' or 'failure' (e.g. product_not_found).
     const json = (await response.json()) as {
-      status?: number;
+      status?: 'success' | 'success_with_warnings' | 'failure';
       product?: { product_name?: string; brands?: string; nutriments?: Record<string, unknown> };
     };
-    if (json.status !== 1 || !json.product) return { status: 'missing' };
+    if (json.status === 'failure' || !json.product) return { status: 'missing' };
 
     const n = json.product.nutriments ?? {};
     const kj = num(n['energy_100g']);

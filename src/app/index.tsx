@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Disclaimer } from '@/components/disclaimer';
 import { ProfileButton } from '@/components/profile-button';
 import { StartPagePicker } from '@/components/start-page-picker';
 import { Card } from '@/components/ui';
@@ -21,6 +23,8 @@ let launched = false;
 /** First screen on launch: pick whether to train or track calories. */
 export default function ChooseScreen() {
   const t = useTheme();
+  const dark = useColorScheme() === 'dark';
+  const insets = useSafeAreaInsets();
   const today = useToday();
   const { data, setProfile } = useStore();
 
@@ -55,10 +59,17 @@ export default function ChooseScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: t.background }]}>
-      <View style={styles.topBar}>
+      {/* Absolute children ignore the safe-area padding, so add the status bar height here. */}
+      <View style={[styles.topBar, { top: insets.top + 12 }]}>
         <ProfileButton size={32} />
       </View>
       <View style={styles.header}>
+        <Image
+          source={dark ? require('../../assets/images/logo-dark.png') : require('../../assets/images/logo.png')}
+          style={styles.logo}
+          contentFit="contain"
+          accessibilityLabel="Calfs & Cals logo"
+        />
         <Text style={[styles.title, { color: t.text }]}>Calfs & Cals</Text>
         <Text style={[styles.question, { color: t.textSecondary }]}>What do you want to do?</Text>
       </View>
@@ -85,6 +96,8 @@ export default function ChooseScreen() {
           <StartPagePicker />
         </Card>
       ) : null}
+
+      <Disclaimer compact />
     </SafeAreaView>
   );
 }
@@ -125,8 +138,9 @@ function Choice({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: 24, gap: 32, justifyContent: 'center' },
-  topBar: { position: 'absolute', top: 8, right: 8 },
+  topBar: { position: 'absolute', right: 8 },
   header: { gap: 6 },
+  logo: { width: 112, height: 68, marginBottom: 8 },
   title: { fontSize: 34, fontWeight: '800' },
   question: { fontSize: 17 },
   choices: { gap: 16 },

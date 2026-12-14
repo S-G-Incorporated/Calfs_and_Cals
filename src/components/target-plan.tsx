@@ -15,6 +15,7 @@ import { describeDaysLeft, listWords, targetStatus } from '@/lib/target';
 import { useTheme } from '@/lib/theme';
 
 import { Calendar } from './calendar';
+import { Disclaimer } from './disclaimer';
 import { Button, Card, Muted, NumberField } from './ui';
 
 /** Target weight, the date to reach it by, and the daily calorie budget that implies. */
@@ -122,6 +123,8 @@ export function TargetPlanScreen() {
             is recalculated from your latest weight and the days that remain, so it shifts as you go.
           </Muted>
         </Card>
+
+        <Disclaimer />
       </ScrollView>
     </KeyboardAvoidingView>
   );
