@@ -14,6 +14,7 @@ import { latestWeight, sumKcal, useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { trainingDays } from '@/lib/workouts';
 
+import { Disclaimer } from './disclaimer';
 import { Card, Muted, NumberField, ProgressBar } from './ui';
 
 /** Goal settings for one section, plus the delete-all-data control. */
@@ -39,6 +40,8 @@ export function GoalsForm({ mode }: { mode: Mode }) {
         <Muted>Leave a field empty to turn that goal off.</Muted>
 
         {mode === 'train' ? <WorkoutGoal /> : <CalorieGoals />}
+
+        <Disclaimer />
 
         <Muted style={styles.note}>
           Everything is stored on this phone only. There is no account and no backup.
