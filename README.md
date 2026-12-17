@@ -26,3 +26,9 @@ Scan the QR code with Expo Go, or press `a` / `i` for an Android emulator / iOS 
 - `src/lib/dates.ts` — date helpers (days are `YYYY-MM-DD` keys in local time)
 
 Check changes with `npx tsc --noEmit` and `npx expo lint`.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+Nutrition data for scanned barcodes comes from [Open Food Facts](https://openfoodfacts.org) and is not covered by the MIT License. The database is available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1.0/), and its individual contents under the [Database Contents License](https://opendatacommons.org/licenses/dbcl/1.0/).

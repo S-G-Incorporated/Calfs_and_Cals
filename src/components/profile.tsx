@@ -17,6 +17,7 @@ import { describeDaysLeft, targetStatus } from '@/lib/target';
 import { useTheme } from '@/lib/theme';
 
 import { BirthDateField } from './birth-date-field';
+import { DataSources } from './data-sources';
 import { Disclaimer } from './disclaimer';
 import { StartPagePicker } from './start-page-picker';
 import { Card, Chip, Muted, NumberField } from './ui';
@@ -130,6 +131,8 @@ export function ProfileScreen() {
         <Card title="Open on launch">
           <StartPagePicker />
         </Card>
+
+        <DataSources />
 
         <Disclaimer />
       </ScrollView>
