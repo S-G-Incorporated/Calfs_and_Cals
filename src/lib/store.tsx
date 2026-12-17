@@ -258,15 +258,34 @@ function normalizeProfile(saved: Partial<Profile> | undefined): Profile {
   return { ...EMPTY.profile, ...rest, targetDate };
 }
 
-export function StoreProvider({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
+/** Reads the saved data. Rejects when it can't be read or parsed; it is only empty on a first launch. */
+export async function loadData(): Promise<Data> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  return normalize(raw === null ? {} : (JSON.parse(raw) as Partial<Data>));
+}
+
+export function StoreProvider({
+  children,
+  onReady,
+  renderError,
+}: {
+  children: ReactNode;
+  onReady?: () => void;
+  /** Shown when loading fails. Nothing is written to storage until the user picks one of these. */
+  renderError: (actions: { retry: () => void; startOver: () => void }) => ReactNode;
+}) {
   const [data, setData] = useState<Data | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [resetCount, setResetCount] = useState(0);
 
+  // On failure `data` stays null, so the effect below never saves over what is in storage.
+  const load = () =>
+    loadData()
+      .then(setData)
+      .catch(() => setLoadFailed(true));
+
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => setData(normalize(raw ? (JSON.parse(raw) as Partial<Data>) : {})))
-      .catch(() => setData(EMPTY))
-      .finally(() => onReady?.());
+    load().finally(() => onReady?.());
     // Load once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -275,7 +294,10 @@ export function StoreProvider({ children, onReady }: { children: ReactNode; onRe
     if (data) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {});
   }, [data]);
 
-  if (!data) return null;
+  if (!data) {
+    if (!loadFailed) return null;
+    return renderError({ retry: load, startOver: () => setData(EMPTY) });
+  }
 
   const update = (fn: (d: Data) => Data) => setData((d) => (d ? fn(d) : d));
 

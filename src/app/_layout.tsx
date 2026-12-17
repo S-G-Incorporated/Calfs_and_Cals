@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LoadError } from '@/components/load-error';
 import { MiniWorkoutBar } from '@/components/mini-workout-bar';
 import { ActiveWorkoutProvider } from '@/lib/active-workout';
 import { StoreProvider } from '@/lib/store';
@@ -38,7 +39,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style="auto" />
-      <StoreProvider onReady={() => SplashScreen.hideAsync()}>
+      <StoreProvider
+        onReady={() => SplashScreen.hideAsync()}
+        renderError={({ retry, startOver }) => <LoadError onRetry={retry} onStartOver={startOver} />}>
         <ActiveWorkoutProvider>
           <View style={[styles.flex, { backgroundColor: t.background }]}>
             <Stack screenOptions={{ headerBackTitle: 'Back' }}>
