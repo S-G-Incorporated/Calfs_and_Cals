@@ -14,7 +14,7 @@ import { useTheme } from '@/lib/theme';
 import { formatDuration } from '@/lib/workouts';
 
 /**
- * A slim bar for the workout in progress, shown at the bottom of the app while the workout
+ * A slim bar for the workout in progress, shown at the bottom of the app (above the tabs on the home screen) while the workout
  * screen is closed. Tapping it opens the workout again. Renders nothing when no workout runs.
  */
 export function MiniWorkoutBar({ bottomInset = 0 }: { bottomInset?: number }) {
@@ -44,22 +44,22 @@ export function MiniWorkoutBar({ bottomInset = 0 }: { bottomInset?: number }) {
       style={({ pressed }) => [
         styles.bar,
         {
-          backgroundColor: t.workout,
+          backgroundColor: t.primary,
           paddingBottom: 10 + bottomInset,
           opacity: pressed ? 0.85 : 1,
         },
       ]}>
-      <Ionicons name={paused ? 'pause' : 'stopwatch'} size={22} color={t.onAccent} />
+      <Ionicons name={paused ? 'pause' : 'stopwatch'} size={22} color={t.onPrimary} />
       <View style={styles.text}>
-        <Text style={[styles.name, { color: t.onAccent }]} numberOfLines={1}>
+        <Text style={[styles.name, { color: t.onPrimary }]} numberOfLines={1}>
           {workout.routineName}
         </Text>
-        <Text style={[styles.status, { color: t.onAccent }]} numberOfLines={1}>
+        <Text style={[styles.status, { color: t.onPrimary }]} numberOfLines={1}>
           {status}
         </Text>
       </View>
-      <Text style={[styles.time, { color: t.onAccent }]}>{formatDuration(seconds)}</Text>
-      <Ionicons name="chevron-up" size={22} color={t.onAccent} />
+      <Text style={[styles.time, { color: t.onPrimary }]}>{formatDuration(seconds)}</Text>
+      <Ionicons name="chevron-up" size={22} color={t.onPrimary} />
     </Pressable>
   );
 }

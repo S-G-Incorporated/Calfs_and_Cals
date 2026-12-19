@@ -1,5 +1,5 @@
 import type { DateKey } from './dates';
-import type { Cardio, RoutineExercise, StrengthSet, Workout } from './store';
+import type { Cardio, RoutineExercise, Session, StrengthSet, Workout } from './store';
 
 /** Strength exercises offered out of the box. The user can add their own. */
 export const EXERCISES = [
@@ -40,9 +40,19 @@ export function isCardio(w: Workout): w is Cardio {
   return w.kind === 'cardio';
 }
 
-/** Number of distinct days with at least one entry between `from` and `to` inclusive. */
-export function trainingDays(workouts: Workout[], from: DateKey, to: DateKey): number {
-  return new Set(workouts.filter((w) => w.date >= from && w.date <= to).map((w) => w.date)).size;
+/**
+ * Number of workouts between `from` and `to` inclusive. Every finished routine counts, also when
+ * there are several on one day. Sets logged by hand count as one workout per day, like in the history.
+ */
+export function countWorkouts(
+  data: { workouts: Workout[]; sessions: Session[] },
+  from: DateKey,
+  to: DateKey,
+): number {
+  const inRange = (x: { date: DateKey }) => x.date >= from && x.date <= to;
+  const sessionIds = new Set(data.sessions.map((s) => s.id));
+  const byHand = data.workouts.filter((w) => inRange(w) && !(w.sessionId && sessionIds.has(w.sessionId)));
+  return data.sessions.filter(inRange).length + new Set(byHand.map((w) => w.date)).size;
 }
 
 /** Heaviest set logged for an exercise, or null if it was never logged. */

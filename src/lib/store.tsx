@@ -102,7 +102,7 @@ export type SavedFood = Nutrition & {
 export type Goals = {
   /** Max kcal per day. */
   dailyCalories: number | null;
-  /** Training days per week (Mon–Sun). */
+  /** Workouts per week (Mon–Sun). Several on one day each count. */
   weeklyWorkouts: number | null;
   /** Target body weight in kg. */
   targetWeight: number | null;
@@ -115,10 +115,8 @@ export type Profile = {
   activity: ActivityLevel | null;
   /** The day the user wants to reach the target weight. */
   targetDate: DateKey | null;
-  /** Section to open straight into on launch; null shows the choice screen. */
+  /** Tab the home screen opens on at launch; null means calories. */
   startPage: Mode | null;
-  /** Whether the choice screen has already offered the launch preference once. */
-  startPageAsked: boolean;
 };
 export type Data = {
   profile: Profile;
@@ -146,7 +144,6 @@ const EMPTY: Data = {
     activity: null,
     targetDate: null,
     startPage: null,
-    startPageAsked: false,
   },
   foods: [],
   workouts: [],
@@ -165,6 +162,8 @@ type Store = {
   /** Bumped when all data is wiped, so screens can reset local input state. */
   resetCount: number;
   addFood: (date: DateKey, kcal: number, name: string, macros?: Macros) => void;
+  /** Changes a logged food. Macros left out of `food` are cleared. */
+  updateFood: (id: string, food: { name: string; kcal: number } & Macros) => void;
   removeFood: (id: string) => void;
   addSet: (date: DateKey, exercise: string, reps: number, kg: number) => void;
   addCardio: (date: DateKey, activity: string, minutes: number | null, km: number | null) => void;
@@ -258,15 +257,34 @@ function normalizeProfile(saved: Partial<Profile> | undefined): Profile {
   return { ...EMPTY.profile, ...rest, targetDate };
 }
 
-export function StoreProvider({ children, onReady }: { children: ReactNode; onReady?: () => void }) {
+/** Reads the saved data. Rejects when it can't be read or parsed; it is only empty on a first launch. */
+export async function loadData(): Promise<Data> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  return normalize(raw === null ? {} : (JSON.parse(raw) as Partial<Data>));
+}
+
+export function StoreProvider({
+  children,
+  onReady,
+  renderError,
+}: {
+  children: ReactNode;
+  onReady?: () => void;
+  /** Shown when loading fails. Nothing is written to storage until the user picks one of these. */
+  renderError: (actions: { retry: () => void; startOver: () => void }) => ReactNode;
+}) {
   const [data, setData] = useState<Data | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [resetCount, setResetCount] = useState(0);
 
+  // On failure `data` stays null, so the effect below never saves over what is in storage.
+  const load = () =>
+    loadData()
+      .then(setData)
+      .catch(() => setLoadFailed(true));
+
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => setData(normalize(raw ? (JSON.parse(raw) as Partial<Data>) : {})))
-      .catch(() => setData(EMPTY))
-      .finally(() => onReady?.());
+    load().finally(() => onReady?.());
     // Load once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -275,7 +293,10 @@ export function StoreProvider({ children, onReady }: { children: ReactNode; onRe
     if (data) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {});
   }, [data]);
 
-  if (!data) return null;
+  if (!data) {
+    if (!loadFailed) return null;
+    return renderError({ retry: load, startOver: () => setData(EMPTY) });
+  }
 
   const update = (fn: (d: Data) => Data) => setData((d) => (d ? fn(d) : d));
 
@@ -286,6 +307,11 @@ export function StoreProvider({ children, onReady }: { children: ReactNode; onRe
       update((d) => ({
         ...d,
         foods: [...d.foods, { ...macros, id: newId(), date, name: name.trim(), kcal, at: Date.now() }],
+      })),
+    updateFood: (id, food) =>
+      update((d) => ({
+        ...d,
+        foods: d.foods.map((f) => (f.id === id ? { ...food, id: f.id, date: f.date, at: f.at } : f)),
       })),
     removeFood: (id) => update((d) => ({ ...d, foods: d.foods.filter((f) => f.id !== id) })),
     addSet: (date, exercise, reps, kg) =>

@@ -29,21 +29,19 @@ function useWidth() {
 
 type Props = {
   data: ChartPoint[];
-  color: string;
   /** Drawn as a dashed horizontal line. */
   goal?: number | null;
   height?: number;
 };
 
-/** Bars from zero. Bars above `goal` are drawn in `overColor` when given. */
+/** Bars from zero. With `overIsBad`, bars above `goal` are drawn in red. */
 export function BarChart({
   data,
-  color,
   goal,
-  overColor,
+  overIsBad = false,
   integer = false,
   height = 170,
-}: Props & { overColor?: string; integer?: boolean }) {
+}: Props & { overIsBad?: boolean; integer?: boolean }) {
   const t = useTheme();
   const { width, onLayout } = useWidth();
   const plotW = width - PAD.left - PAD.right;
@@ -70,7 +68,7 @@ export function BarChart({
                 width={barW}
                 height={y(0) - y(d.value)}
                 rx={Math.min(3, barW / 2)}
-                fill={overColor && goal != null && d.value > goal ? overColor : color}
+                fill={overIsBad && goal != null && d.value > goal ? t.bad : t.accent}
               />
             ) : null,
           )}
@@ -93,7 +91,7 @@ export function BarChart({
 }
 
 /** Line through the non-null points; the y-axis is fitted to the data rather than starting at zero. */
-export function LineChart({ data, color, goal, height = 170 }: Props) {
+export function LineChart({ data, goal, height = 170 }: Props) {
   const t = useTheme();
   const { width, onLayout } = useWidth();
   const plotW = width - PAD.left - PAD.right;
@@ -123,13 +121,13 @@ export function LineChart({ data, color, goal, height = 170 }: Props) {
           <Polyline
             points={points.map((p) => `${p.x},${p.y}`).join(' ')}
             fill="none"
-            stroke={color}
+            stroke={t.accent}
             strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
           {points.length <= 31
-            ? points.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={3.5} fill={color} />)
+            ? points.map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={3.5} fill={t.accent} />)
             : null}
           {labels.map((i) => (
             <SvgText
@@ -173,7 +171,7 @@ function GoalLine({ y, width }: { y: number; width: number }) {
       x2={width - PAD.right}
       y1={y}
       y2={y}
-      stroke={t.good}
+      stroke={t.text}
       strokeWidth={1.5}
       strokeDasharray="5 4"
     />

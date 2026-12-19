@@ -13,16 +13,27 @@ Scan the QR code with Expo Go, or press `a` / `i` for an Android emulator / iOS 
 
 ## Screens
 
-- **Today** opens first. Type calories and tap Add, tap a saved food to add it again, or tap a workout to log it with the selected duration. Weight is logged here too.
-- **Progress** shows calories per day, weight, and workouts per week for the last 30 days (calories, weight) or 8 weeks (workouts), with goal lines. Below the charts is a list of days (or workouts); tap Edit to fix a past day.
-- **Goals** sets a max calories per day, workouts per week, and a target weight. Leave a field empty to turn that goal off.
+- **Home** is one page with three tabs at the bottom.
+  - **Calories** (opens first): today's calories against the daily max, adding food (scan, manual or saved), and the day's log, where entries can be edited.
+  - **Training**: workouts this week against the weekly goal, and routines.
+  - **Progress**: updating and following body weight, workouts per week, workout history, and calories on earlier days.
+- **Profile** holds the target weight plan, body details, BMI, which tab the app opens on, and deleting all data.
+- Scanning, editing a routine, a workout in progress, and fixing a past day or workout open on top of these.
 
 ## Code
 
-- `src/app/` — routes (Expo Router): the four tabs and `day/[date]`
-- `src/components/day-view.tsx` — the tracking screen used by Today and past days
+- `src/app/` — routes (Expo Router); `index.tsx` is the home page
+- `src/components/ui.tsx` — shared building blocks (sections, fold-out rows, buttons, fields)
+- `src/components/calorie-day.tsx` `training.tsx` and `progress.tsx` — the three tabs
 - `src/components/charts.tsx` — bar and line charts drawn with `react-native-svg`
+- `src/lib/theme.ts` — colours for light and dark mode
 - `src/lib/store.tsx` — data model and on-device persistence
 - `src/lib/dates.ts` — date helpers (days are `YYYY-MM-DD` keys in local time)
 
 Check changes with `npx tsc --noEmit` and `npx expo lint`.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+Nutrition data for scanned barcodes comes from [Open Food Facts](https://openfoodfacts.org) and is not covered by the MIT License. The database is available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1.0/), and its individual contents under the [Database Contents License](https://opendatacommons.org/licenses/dbcl/1.0/).

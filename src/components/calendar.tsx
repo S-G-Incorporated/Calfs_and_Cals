@@ -25,14 +25,12 @@ export function Calendar({
   min,
   max,
   marks,
-  color,
   onChange,
 }: {
   value: DateKey | null;
   min?: DateKey;
   max?: DateKey;
   marks?: ReadonlyMap<DateKey, string>;
-  color: string;
   onChange: (date: DateKey) => void;
 }) {
   const t = useTheme();
@@ -98,20 +96,20 @@ export function Calendar({
                 accessibilityState={{ selected, disabled }}
                 style={({ pressed }) => [
                   styles.day,
-                  selected && { backgroundColor: color },
+                  selected && { backgroundColor: t.primary },
                   !selected && isToday && { borderWidth: 1.5, borderColor: t.textSecondary },
                   { opacity: disabled ? 0.3 : pressed ? 0.6 : 1 },
                 ]}>
                 <Text
                   style={[
                     styles.dayLabel,
-                    { color: selected ? t.onAccent : t.text },
+                    { color: selected ? t.onPrimary : t.text },
                     selected && styles.dayLabelSelected,
                   ]}>
                   {fromKey(day).getDate()}
                 </Text>
                 {mark ? (
-                  <View style={[styles.dot, { backgroundColor: selected ? t.onAccent : mark }]} />
+                  <View style={[styles.dot, { backgroundColor: selected ? t.onPrimary : mark }]} />
                 ) : null}
               </Pressable>
             </View>

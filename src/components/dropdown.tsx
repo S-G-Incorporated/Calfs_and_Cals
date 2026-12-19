@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme';
 
-import { Button, Field, Muted } from './ui';
+import { Button, Field } from './ui';
 
 export type DropdownOption = {
   label: string;
@@ -21,9 +21,9 @@ export function Dropdown({
   value,
   options,
   placeholder,
-  color,
   accessibilityLabel,
   addPlaceholder = 'Name',
+  compact = false,
   onSelect,
   onAdd,
   onRemove,
@@ -31,10 +31,11 @@ export function Dropdown({
   value: string | null;
   options: DropdownOption[];
   placeholder: string;
-  color: string;
   accessibilityLabel: string;
   /** Placeholder of the field for adding a new option. */
   addPlaceholder?: string;
+  /** Leaves out the arrow and trims the padding, so short values fit in a narrow column. */
+  compact?: boolean;
   onSelect: (label: string) => void;
   /** Returns false when the name could not be added, for example because it exists already. */
   onAdd?: (label: string) => boolean;
@@ -71,14 +72,16 @@ export function Dropdown({
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.trigger,
+          compact && styles.triggerCompact,
           { backgroundColor: t.field, opacity: pressed ? 0.6 : 1 },
         ]}>
         <Text
           style={[styles.triggerLabel, { color: value === null ? t.textSecondary : t.text }]}
-          numberOfLines={1}>
+          numberOfLines={1}
+          maxFontSizeMultiplier={compact ? 1.2 : undefined}>
           {value ?? placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={20} color={t.textSecondary} />
+        {compact ? null : <Ionicons name="chevron-down" size={18} color={t.textSecondary} />}
       </Pressable>
 
       <Modal visible={open} animationType="slide" onRequestClose={close}>
@@ -107,10 +110,10 @@ export function Dropdown({
                       close();
                     }}
                     style={({ pressed }) => [styles.option, { opacity: pressed ? 0.6 : 1 }]}>
-                    <Text style={[styles.optionLabel, { color: selected ? color : t.text }]}>
+                    <Text style={[styles.optionLabel, { color: t.text, fontWeight: selected ? '700' : '400' }]}>
                       {item.label}
                     </Text>
-                    {selected ? <Ionicons name="checkmark" size={22} color={color} /> : null}
+                    {selected ? <Ionicons name="checkmark" size={22} color={t.primary} /> : null}
                   </Pressable>
                   {item.custom && onRemove ? (
                     <Pressable
@@ -127,7 +130,6 @@ export function Dropdown({
             ListFooterComponent={
               onAdd ? (
                 <View style={styles.addBox}>
-                  <Muted>Not on the list? Add your own.</Muted>
                   <View style={styles.addRow}>
                     <Field
                       flex={1}
@@ -141,7 +143,7 @@ export function Dropdown({
                       onSubmitEditing={add}
                       accessibilityLabel={`New ${accessibilityLabel.toLowerCase()}`}
                     />
-                    <Button label="Add" color={color} disabled={newText.trim() === ''} onPress={add} />
+                    <Button label="Add" disabled={newText.trim() === ''} onPress={add} />
                   </View>
                   {error ? <Text style={[styles.error, { color: t.bad }]}>{error}</Text> : null}
                 </View>
@@ -156,14 +158,15 @@ export function Dropdown({
 
 const styles = StyleSheet.create({
   trigger: {
-    borderRadius: 12,
+    borderRadius: 10,
     height: 48,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  triggerLabel: { flex: 1, fontSize: 17, fontWeight: '600' },
+  triggerCompact: { paddingHorizontal: 8 },
+  triggerLabel: { flex: 1, fontSize: 16 },
   sheet: { flex: 1 },
   sheetHeader: {
     flexDirection: 'row',
