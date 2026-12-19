@@ -117,6 +117,9 @@ type ActiveWorkoutStore = {
   skipRest: () => void;
 };
 
+/** Used when the saved workout can't be read. Not written back, so the stored one is left alone. */
+const LOAD_FAILED: Saved = { workout: null, restSeconds: DEFAULT_REST };
+
 const Context = createContext<ActiveWorkoutStore | null>(null);
 
 export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
@@ -129,11 +132,11 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
         const parsed = raw ? (JSON.parse(raw) as Partial<Saved>) : {};
         setSaved({ workout: parsed.workout ?? null, restSeconds: parsed.restSeconds ?? DEFAULT_REST });
       })
-      .catch(() => setSaved({ workout: null, restSeconds: DEFAULT_REST }));
+      .catch(() => setSaved(LOAD_FAILED));
   }, []);
 
   useEffect(() => {
-    if (saved) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(saved)).catch(() => {});
+    if (saved && saved !== LOAD_FAILED) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(saved)).catch(() => {});
   }, [saved]);
 
   // Wiping all data also drops the workout in progress.

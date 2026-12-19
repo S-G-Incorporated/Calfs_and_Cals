@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { CategoryPicker } from '@/components/category-picker';
+import { ProductCredit } from '@/components/data-sources';
 import { Button, Card, Field, Muted, Toggle } from '@/components/ui';
 import { type DateKey, isDateKey, todayKey } from '@/lib/dates';
 import { type LookupResult, lookupBarcode, portion, type Product } from '@/lib/food-lookup';
@@ -191,7 +192,7 @@ function PortionForm({
         </Card>
 
         <Button label="Scan another barcode" color={t.textSecondary} onPress={onRescan} />
-        <Muted style={styles.credit}>Nutrition data from Open Food Facts.</Muted>
+        <ProductCredit barcode={product.barcode} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -237,5 +238,4 @@ const styles = StyleSheet.create({
   totals: { flexDirection: 'row', justifyContent: 'space-between' },
   total: { alignItems: 'center', gap: 2, flex: 1 },
   totalValue: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  credit: { textAlign: 'center' },
 });

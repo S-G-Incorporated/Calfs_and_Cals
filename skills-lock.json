@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "skills": {
+    "design": {
+      "source": "registry:carlheath/design",
+      "commit_sha": "fcbd39f77f9f084e89dc46e8bcf48c7f6a219bfe",
+      "digest": "sha256:c546959f73db27e0f94bd12af5fc74b90c480a361aba19f7716b7a83e029f619",
+      "agents": [
+        "claude-code",
+        "github-copilot"
+      ],
+      "mode": {
+        "claude-code": "symlink",
+        "github-copilot": "symlink"
+      }
+    }
+  }
+}
