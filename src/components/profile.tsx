@@ -19,7 +19,7 @@ const START_TABS: { value: Mode; label: string }[] = [
 ];
 
 /** Target weight plan, body details, BMI, the launch preference, and deleting all data. */
-export function ProfileScreen({ openTarget }: { openTarget: boolean }) {
+export function ProfileScreen() {
   const today = useToday();
   const { data, resetCount, setProfile, setWeight, clearAll } = useStore();
 
@@ -39,12 +39,9 @@ export function ProfileScreen({ openTarget }: { openTarget: boolean }) {
 
   return (
     <Screen key={resetCount}>
-      <Disclosure
-        title="Target weight"
-        value={target !== null ? `${target} kg` : 'Not set'}
-        defaultOpen={openTarget}>
+      <Section title="Target weight">
         <TargetPlan />
-      </Disclosure>
+      </Section>
 
       <Section title="Body">
         <NumberField

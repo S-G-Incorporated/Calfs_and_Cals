@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { type HostInstance, Pressable, StyleSheet, Text, type TextInputInstance, View } from 'react-native';
 
 import type { DateKey } from '@/lib/dates';
 import { portion } from '@/lib/food-lookup';
@@ -9,7 +9,7 @@ import { parseNumber, type SavedFood, useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 
 import { CategoryPicker } from './category-picker';
-import { Button, Chip, Field, Muted, TextButton } from './ui';
+import { Button, Chip, Field, Muted, TextButton, useReveal } from './ui';
 
 /** Marker for the filter chip that shows foods without a category. */
 const UNCATEGORISED = '\u0000none';
@@ -30,6 +30,16 @@ export function SavedFoods({ date }: { date: DateKey }) {
   const [showAll, setShowAll] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [gramsText, setGramsText] = useState('');
+
+  const reveal = useReveal();
+  const openRow = useRef<HostInstance>(null);
+  const gramsField = useRef<TextInputInstance>(null);
+  // Not autoFocus: that focuses before the opened row has its place, which scrolls the page past it.
+  useEffect(() => {
+    if (openId === null) return;
+    gramsField.current?.focus();
+    return () => reveal(null);
+  }, [openId, reveal]);
 
   if (data.savedFoods.length === 0) return <Muted>No saved foods yet</Muted>;
 
@@ -107,6 +117,8 @@ export function SavedFoods({ date }: { date: DateKey }) {
           return (
             <View
               key={food.id}
+              ref={isOpen ? openRow : undefined}
+              collapsable={false}
               style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.border }}>
               <Pressable
                 accessibilityRole="button"
@@ -127,7 +139,9 @@ export function SavedFoods({ date }: { date: DateKey }) {
                   <View style={styles.portion}>
                     <Field
                       flex={1}
-                      autoFocus
+                      ref={gramsField}
+                      onFocus={() => reveal(openRow.current)}
+                      onBlur={() => reveal(null)}
                       value={gramsText}
                       onChangeText={setGramsText}
                       placeholder="grams"

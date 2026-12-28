@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, type Ref, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
+  type HostInstance,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   type TextInputProps,
   View,
   type ViewStyle,
@@ -20,6 +22,16 @@ import { useTheme } from '@/lib/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
+type Reveal = (view: HostInstance | null) => void;
+
+const RevealContext = createContext<Reveal>(() => {});
+
+/**
+ * Scrolls the surrounding `Screen` so a view sits at the top of it, and keeps it there while the
+ * keyboard opens. Pass null to let go of it again.
+ */
+export const useReveal = () => useContext(RevealContext);
+
 /** Scrolling page body that keeps fields above the keyboard and content clear of the system bar. */
 export function Screen({
   children,
@@ -30,16 +42,43 @@ export function Screen({
   keyboardOffset?: number;
 }) {
   const insets = useSafeAreaInsets();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const content = useRef<HostInstance>(null);
+  const revealed = useRef<HostInstance | null>(null);
+
+  const scrollToRevealed = useCallback(() => {
+    if (!revealed.current || !content.current) return;
+    revealed.current.measureLayout(content.current, (_x, y) => {
+      scroller.current?.scrollTo({ y, animated: true });
+    });
+  }, []);
+  const reveal = useCallback<Reveal>(
+    (view) => {
+      revealed.current = view;
+      scrollToRevealed();
+    },
+    [scrollToRevealed],
+  );
+
   return (
+    // Both platforms need the padding: Android no longer resizes the window for the keyboard.
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       keyboardVerticalOffset={keyboardOffset}>
       <ScrollView
+        ref={scroller}
+        // The keyboard makes the page shorter, and only then is there room to scroll all the way.
+        onLayout={scrollToRevealed}
+        onScrollBeginDrag={() => {
+          revealed.current = null;
+        }}
         contentContainerStyle={[styles.screen, { paddingBottom: 32 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag">
-        {children}
+        <View ref={content} collapsable={false}>
+          <RevealContext value={reveal}>{children}</RevealContext>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -191,7 +230,7 @@ export function Muted({ children, style }: { children: ReactNode; style?: object
   return <Text style={[styles.muted, { color: t.textSecondary }, style]}>{children}</Text>;
 }
 
-export function Field(props: TextInputProps & { flex?: number }) {
+export function Field(props: TextInputProps & { flex?: number; ref?: Ref<TextInputInstance> }) {
   const t = useTheme();
   const { flex, style, ...rest } = props;
   return (

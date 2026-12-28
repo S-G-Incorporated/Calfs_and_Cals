@@ -25,7 +25,7 @@ export function ProgressView() {
       <Row
         title="Target weight"
         value={targetWeight !== null ? `${targetWeight} kg` : 'Not set'}
-        onPress={() => router.push({ pathname: '/profile', params: { open: 'target' } })}
+        onPress={() => router.push('/profile')}
       />
 
       <Section title="Workouts per week">
