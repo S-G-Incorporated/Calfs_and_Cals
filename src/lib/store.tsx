@@ -102,7 +102,7 @@ export type SavedFood = Nutrition & {
 export type Goals = {
   /** Max kcal per day. */
   dailyCalories: number | null;
-  /** Training days per week (Mon–Sun). */
+  /** Workouts per week (Mon–Sun). Several on one day each count. */
   weeklyWorkouts: number | null;
   /** Target body weight in kg. */
   targetWeight: number | null;
@@ -115,10 +115,8 @@ export type Profile = {
   activity: ActivityLevel | null;
   /** The day the user wants to reach the target weight. */
   targetDate: DateKey | null;
-  /** Section to open straight into on launch; null shows the choice screen. */
+  /** Tab the home screen opens on at launch; null means calories. */
   startPage: Mode | null;
-  /** Whether the choice screen has already offered the launch preference once. */
-  startPageAsked: boolean;
 };
 export type Data = {
   profile: Profile;
@@ -146,7 +144,6 @@ const EMPTY: Data = {
     activity: null,
     targetDate: null,
     startPage: null,
-    startPageAsked: false,
   },
   foods: [],
   workouts: [],
@@ -165,6 +162,8 @@ type Store = {
   /** Bumped when all data is wiped, so screens can reset local input state. */
   resetCount: number;
   addFood: (date: DateKey, kcal: number, name: string, macros?: Macros) => void;
+  /** Changes a logged food. Macros left out of `food` are cleared. */
+  updateFood: (id: string, food: { name: string; kcal: number } & Macros) => void;
   removeFood: (id: string) => void;
   addSet: (date: DateKey, exercise: string, reps: number, kg: number) => void;
   addCardio: (date: DateKey, activity: string, minutes: number | null, km: number | null) => void;
@@ -308,6 +307,11 @@ export function StoreProvider({
       update((d) => ({
         ...d,
         foods: [...d.foods, { ...macros, id: newId(), date, name: name.trim(), kcal, at: Date.now() }],
+      })),
+    updateFood: (id, food) =>
+      update((d) => ({
+        ...d,
+        foods: d.foods.map((f) => (f.id === id ? { ...food, id: f.id, date: f.date, at: f.at } : f)),
       })),
     removeFood: (id) => update((d) => ({ ...d, foods: d.foods.filter((f) => f.id !== id) })),
     addSet: (date, exercise, reps, kg) =>

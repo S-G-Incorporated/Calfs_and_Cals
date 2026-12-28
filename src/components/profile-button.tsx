@@ -4,21 +4,22 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
 
-/** Opens the profile screen. Used in headers and on the launch screen. */
-export function ProfileButton({ size = 26, color }: { size?: number; color?: string }) {
+/** Opens the profile screen. */
+export function ProfileButton() {
   const t = useTheme();
   return (
     <Pressable
       onPress={() => router.push('/profile')}
-      hitSlop={10}
+      hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel="Profile"
       style={({ pressed }) => [styles.button, { opacity: pressed ? 0.6 : 1 }]}>
-      <Ionicons name="person-circle-outline" size={size} color={color ?? t.text} />
+      <Ionicons name="person-circle-outline" size={30} color={t.text} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { paddingHorizontal: 16 },
+  // Pulled out so the icon, not its touch area, lines up with the page margin.
+  button: { width: 44, height: 44, marginRight: -7, alignItems: 'center', justifyContent: 'center' },
 });

@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   labeled: { flex: 1, gap: 4 },
   dateRow: {
     height: 48,
-    borderRadius: 12,
+    borderRadius: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

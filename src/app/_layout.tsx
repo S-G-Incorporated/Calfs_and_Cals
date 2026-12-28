@@ -14,17 +14,13 @@ import { useTheme } from '@/lib/theme';
 SplashScreen.preventAutoHideAsync();
 
 /**
- * The minimized workout on screens outside the tabs. The tab screens show it above their tab
- * bar instead, and the workout screen and camera don't need it.
+ * The minimized workout, at the bottom of every screen except the workout itself and the
+ * camera. The home screen shows it above its tabs instead.
  */
 function StackWorkoutBar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const hidden =
-    pathname.startsWith('/train') ||
-    pathname.startsWith('/calories') ||
-    pathname.startsWith('/workout') ||
-    pathname.startsWith('/scan');
+  const hidden = pathname === '/' || pathname.startsWith('/workout') || pathname.startsWith('/scan');
   return hidden ? null : <MiniWorkoutBar bottomInset={insets.bottom} />;
 }
 
@@ -33,7 +29,7 @@ export default function RootLayout() {
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
-    colors: { ...base.colors, background: t.background, card: t.card, text: t.text, border: t.border },
+    colors: { ...base.colors, background: t.background, card: t.background, primary: t.primary, text: t.text, border: t.border },
   };
 
   return (
@@ -44,12 +40,9 @@ export default function RootLayout() {
         renderError={({ retry, startOver }) => <LoadError onRetry={retry} onStartOver={startOver} />}>
         <ActiveWorkoutProvider>
           <View style={[styles.flex, { backgroundColor: t.background }]}>
-            <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+            <Stack screenOptions={{ headerBackTitle: 'Back', headerTintColor: t.text, headerShadowVisible: false }}>
               <Stack.Screen name="index" options={{ headerShown: false }} />
-              <Stack.Screen name="train" options={{ headerShown: false }} />
-              <Stack.Screen name="calories" options={{ headerShown: false }} />
               <Stack.Screen name="profile" options={{ title: 'Profile' }} />
-              <Stack.Screen name="target" options={{ title: 'Target weight' }} />
               <Stack.Screen name="day/[date]" />
               <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
               <Stack.Screen name="workout/[id]" options={{ title: 'Workout' }} />

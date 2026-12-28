@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +14,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Dropdown } from '@/components/dropdown';
-import { Button, Card, Chip, Field, Muted, Toggle } from '@/components/ui';
+import { Button, Field, Muted, Section, StackedField, TextButton, Toggle } from '@/components/ui';
 import {
   countDone,
   countTotal,
@@ -37,8 +36,6 @@ import {
 } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { CARDIO_ACTIVITIES, EXERCISES, formatDuration } from '@/lib/workouts';
-
-const REST_OPTIONS = [0, 60, 90, 120, 180];
 
 const toInt = (text: string) => {
   const n = parseNumber(text);
@@ -98,7 +95,6 @@ export default function WorkoutScreen() {
             <Muted style={styles.center}>&quot;{workout.routineName}&quot; is already in progress.</Muted>
             <Button
               label={`Open ${workout.routineName}`}
-              color={t.workout}
               onPress={() => router.replace({ pathname: '/workout/[id]', params: { id: workout.routineId } })}
             />
           </>
@@ -213,8 +209,8 @@ export default function WorkoutScreen() {
               accessibilityRole="button"
               accessibilityLabel="Edit timer"
               style={({ pressed }) => [styles.headerButton, { opacity: pressed ? 0.6 : 1 }]}>
-              <Ionicons name="time-outline" size={20} color={t.workout} />
-              <Text style={[styles.headerLabel, { color: t.workout }]}>Edit time</Text>
+              <Ionicons name="time-outline" size={20} color={t.primary} />
+              <Text style={[styles.headerLabel, { color: t.primary }]}>Edit time</Text>
             </Pressable>
           ),
         }}
@@ -231,15 +227,15 @@ export default function WorkoutScreen() {
       ) : null}
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         keyboardVerticalOffset={90}>
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag">
-          <Card>
+          <Section>
             <View style={styles.timerRow}>
-              <Ionicons name="stopwatch-outline" size={28} color={t.workout} />
+              <Ionicons name="stopwatch-outline" size={28} color={t.primary} />
               <Pressable
                 style={styles.flex}
                 onPress={() => setTimerOpen(true)}
@@ -255,9 +251,9 @@ export default function WorkoutScreen() {
                 onPress={paused ? active.resume : active.pause}
                 style={({ pressed }) => [
                   styles.roundButton,
-                  { backgroundColor: paused ? t.workout : t.field, opacity: pressed ? 0.6 : 1 },
+                  { backgroundColor: paused ? t.primary : t.field, opacity: pressed ? 0.6 : 1 },
                 ]}>
-                <Ionicons name={paused ? 'play' : 'pause'} size={24} color={paused ? t.onAccent : t.text} />
+                <Ionicons name={paused ? 'play' : 'pause'} size={24} color={paused ? t.onPrimary : t.text} />
               </Pressable>
             </View>
             <Muted>
@@ -268,8 +264,7 @@ export default function WorkoutScreen() {
                   ? ' · paused'
                   : ''}
             </Muted>
-            <Muted>Leave this screen whenever you like. The workout keeps running in the bar at the bottom.</Muted>
-          </Card>
+          </Section>
 
           <RestCard
             left={rest}
@@ -280,7 +275,7 @@ export default function WorkoutScreen() {
           />
 
           {items.map((item) => (
-            <Card
+            <Section
               key={item.id}
               title={item.name}
               right={
@@ -289,7 +284,7 @@ export default function WorkoutScreen() {
                   hitSlop={10}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${item.name} from this workout`}>
-                  <Ionicons name="close-circle" size={22} color={t.textSecondary} />
+                  <Ionicons name="close" size={20} color={t.textSecondary} />
                 </Pressable>
               }>
               {item.kind === 'strength' ? (
@@ -334,23 +329,14 @@ export default function WorkoutScreen() {
                     </View>
                   ))}
                   <View style={styles.setActions}>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => addSet(item.id)}
-                      hitSlop={6}
-                      style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-                      <Ionicons name="add" size={18} color={t.workout} />
-                      <Text style={[styles.linkLabel, { color: t.workout }]}>Add set</Text>
-                    </Pressable>
+                    <TextButton label="Add set" icon="add" onPress={() => addSet(item.id)} />
                     {item.sets.length > 0 && !item.sets[item.sets.length - 1].done ? (
-                      <Pressable
-                        accessibilityRole="button"
+                      <TextButton
+                        label="Remove set"
+                        icon="remove"
+                        tone="muted"
                         onPress={() => removeSet(item.id, item.sets[item.sets.length - 1].id)}
-                        hitSlop={6}
-                        style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-                        <Ionicons name="remove" size={18} color={t.textSecondary} />
-                        <Text style={[styles.linkLabel, { color: t.textSecondary }]}>Remove set</Text>
-                      </Pressable>
+                      />
                     ) : null}
                   </View>
                 </>
@@ -386,18 +372,16 @@ export default function WorkoutScreen() {
                       onPress={() => updateItem(item.id, (i) => ({ ...i, done: !item.done }) as Item)}
                     />
                   </View>
-                  <Muted>Enter distance, time or both, then check it off.</Muted>
                 </>
               )}
-            </Card>
+            </Section>
           ))}
 
-          <Card title="Add to this workout">
+          <Section title="Add">
             <Dropdown
               value={null}
               options={exerciseOptions}
               placeholder="+ Add exercise"
-              color={t.workout}
               accessibilityLabel="Add exercise"
               addPlaceholder="Exercise name"
               onSelect={addStrength}
@@ -408,18 +392,14 @@ export default function WorkoutScreen() {
               value={null}
               options={CARDIO_ACTIVITIES.map((label) => ({ label }))}
               placeholder="+ Add cardio"
-              color={t.workout}
               accessibilityLabel="Add cardio"
               onSelect={addCardio}
             />
-          </Card>
+          </Section>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={discard}
-            style={({ pressed }) => [styles.discard, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={[styles.linkLabel, { color: t.bad }]}>Discard workout</Text>
-          </Pressable>
+          <View style={styles.discard}>
+            <TextButton label="Discard workout" tone="bad" center onPress={discard} />
+          </View>
         </ScrollView>
         <View
           style={[
@@ -430,12 +410,10 @@ export default function WorkoutScreen() {
             <Toggle
               label={`Save exercise changes to "${routine?.name}"`}
               value={saveToRoutine}
-              color={t.workout}
               onChange={setSaveToRoutine}
             />
           ) : null}
-          <Button label="Finish workout" color={t.good} disabled={doneCount === 0} onPress={finish} />
-          {doneCount === 0 ? <Muted style={styles.center}>Check off at least one set to finish.</Muted> : null}
+          <Button label="Finish workout" disabled={doneCount === 0} onPress={finish} />
         </View>
       </KeyboardAvoidingView>
     </>
@@ -461,10 +439,10 @@ function RestCard({
   const over = left === 0;
 
   return (
-    <Card title="Rest between sets">
+    <Section title="Rest">
       {resting ? (
         <View style={styles.restRow}>
-          <Text style={[styles.restTime, { color: t.workout }]} accessibilityRole="timer">
+          <Text style={[styles.restTime, { color: t.primary }]} accessibilityRole="timer">
             {formatDuration(left)}
           </Text>
           <SmallButton label="−15s" onPress={() => onAdjust(-15)} />
@@ -473,28 +451,72 @@ function RestCard({
         </View>
       ) : over ? (
         <View style={styles.restRow}>
-          <Text style={[styles.restDone, { color: t.good }]}>Rest is over, next set!</Text>
+          <Text style={[styles.restDone, { color: t.accent }]}>Rest is over</Text>
           <SmallButton label="OK" onPress={onSkip} />
         </View>
-      ) : (
-        <Muted>
-          {restSeconds > 0
-            ? `A ${formatDuration(restSeconds)} countdown starts each time you check off a set.`
-            : 'The rest timer is off.'}
-        </Muted>
-      )}
-      <View style={styles.restOptions}>
-        {REST_OPTIONS.map((s) => (
-          <Chip
-            key={s}
-            label={s === 0 ? 'Off' : formatDuration(s)}
-            color={t.workout}
-            selected={s === restSeconds}
-            onPress={() => onChoose(s)}
-          />
-        ))}
+      ) : null}
+      <RestInput seconds={restSeconds} steps={!resting} onChange={onChoose} />
+    </Section>
+  );
+}
+
+const splitRest = (seconds: number) => ({
+  min: String(Math.floor(seconds / 60)),
+  sec: String(seconds % 60).padStart(2, '0'),
+});
+
+/** How long to rest, typed as minutes and seconds or moved 15 seconds at a time. Zero is off. */
+function RestInput({
+  seconds,
+  steps,
+  onChange,
+}: {
+  seconds: number;
+  /** Hidden while resting, when the same buttons change the countdown instead. */
+  steps: boolean;
+  onChange: (seconds: number) => void;
+}) {
+  const [text, setText] = useState(() => splitRest(seconds));
+
+  const type = (patch: Partial<typeof text>) => {
+    const next = { ...text, ...patch };
+    setText(next);
+    onChange(Math.round((parseAmount(next.min) ?? 0) * 60 + (parseAmount(next.sec) ?? 0)));
+  };
+  const step = (by: number) => {
+    const next = Math.max(0, seconds + by);
+    setText(splitRest(next));
+    onChange(next);
+  };
+  // Tidies up what was typed, e.g. 90 seconds becomes 1 minute and 30 seconds.
+  const tidy = () => setText(splitRest(seconds));
+
+  return (
+    <>
+      <View style={styles.restInput}>
+        {steps ? <SmallButton label="−15s" onPress={() => step(-15)} /> : null}
+        <StackedField
+          label="min"
+          accessibilityLabel="Rest minutes"
+          value={text.min}
+          keyboardType="number-pad"
+          selectTextOnFocus
+          onChangeText={(min) => type({ min })}
+          onBlur={tidy}
+        />
+        <StackedField
+          label="sec"
+          accessibilityLabel="Rest seconds"
+          value={text.sec}
+          keyboardType="number-pad"
+          selectTextOnFocus
+          onChangeText={(sec) => type({ sec })}
+          onBlur={tidy}
+        />
+        {steps ? <SmallButton label="+15s" onPress={() => step(15)} /> : null}
       </View>
-    </Card>
+      {seconds === 0 ? <Muted>Rest timer is off</Muted> : null}
+    </>
   );
 }
 
@@ -539,11 +561,7 @@ function EditTimerModal({
             <Ionicons name="close" size={26} color={t.text} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Muted>
-            Set how long you have trained so far. The timer keeps counting from the new time, and
-            you can still pause it. You can change the date afterwards under Progress.
-          </Muted>
+        <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
           <View style={styles.setRow}>
             <View style={styles.labeled}>
               <Muted>Minutes</Muted>
@@ -569,7 +587,6 @@ function EditTimerModal({
           {!valid ? <Text style={[styles.error, { color: t.bad }]}>Enter a time, seconds below 60.</Text> : null}
           <Button
             label="Use this time"
-            color={t.workout}
             disabled={!valid}
             onPress={() => {
               if (valid && m !== null && s !== null) onApply(Math.round(m * 60 + s));
@@ -605,27 +622,28 @@ function CheckBox({
       style={({ pressed }) => [
         styles.check,
         {
-          backgroundColor: checked ? t.good : t.field,
+          backgroundColor: checked ? t.primary : t.field,
           opacity: off ? 0.4 : pressed ? 0.6 : 1,
         },
       ]}>
-      <Ionicons name="checkmark" size={26} color={checked ? t.onAccent : t.textSecondary} />
+      <Ionicons name="checkmark" size={26} color={checked ? t.onPrimary : t.textSecondary} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 16, gap: 16, paddingBottom: 32 },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  sheetContent: { padding: 20, gap: 16 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   timerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  timer: { fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  timer: { fontSize: 40, fontWeight: '700', fontVariant: ['tabular-nums'] },
   roundButton: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   restRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   restTime: { flex: 1, fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  restDone: { flex: 1, fontSize: 17, fontWeight: '700' },
-  restOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  small: { height: 40, paddingHorizontal: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  restDone: { flex: 1, fontSize: 19, fontWeight: '700' },
+  restInput: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  small: { height: 48, paddingHorizontal: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   smallLabel: { fontSize: 15, fontWeight: '600' },
   setHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: -6 },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -634,10 +652,8 @@ const styles = StyleSheet.create({
   check: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   doneField: { opacity: 0.6 },
   setActions: { flexDirection: 'row', gap: 20 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  linkLabel: { fontSize: 15, fontWeight: '600' },
-  discard: { alignSelf: 'center', padding: 8 },
-  footer: { paddingHorizontal: 16, paddingTop: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  discard: { paddingTop: 20 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
   center: { textAlign: 'center' },
   headerButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12 },
   headerLabel: { fontSize: 16, fontWeight: '600' },

@@ -14,7 +14,7 @@ import {
 import { useTheme } from '@/lib/theme';
 
 import { Dropdown } from './dropdown';
-import { Muted } from './ui';
+import { LabelRow, TextButton } from './ui';
 
 type Draft = { day: number | null; month: number | null; year: number | null };
 
@@ -44,23 +44,20 @@ export function BirthDateField({
 
   if (!editing && value !== null) {
     return (
-      <View style={styles.ageLine}>
-        <View style={[styles.ageBox, { backgroundColor: t.field }]}>
-          <Text style={[styles.age, { color: t.text }]}>{yearsBetween(value, today)}</Text>
-          <Pressable
-            onPress={() => {
-              setDraft(toDraft(value));
-              setEditing(true);
-            }}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Edit birth date"
-            style={({ pressed }) => [styles.edit, { opacity: pressed ? 0.5 : 1 }]}>
-            <Ionicons name="pencil" size={18} color={t.textSecondary} />
-          </Pressable>
-        </View>
-        <Text style={[styles.unit, { color: t.textSecondary }]}>years</Text>
-      </View>
+      <LabelRow label="Age">
+        <Text style={[styles.age, { color: t.text }]}>{yearsBetween(value, today)} years</Text>
+        <Pressable
+          onPress={() => {
+            setDraft(toDraft(value));
+            setEditing(true);
+          }}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Edit birth date"
+          style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+          <Ionicons name="create-outline" size={20} color={t.textSecondary} />
+        </Pressable>
+      </LabelRow>
     );
   }
 
@@ -85,13 +82,16 @@ export function BirthDateField({
 
   return (
     <>
+      <LabelRow label="Birth date">
+        {value !== null ? <TextButton label="Done" onPress={() => setEditing(false)} /> : null}
+      </LabelRow>
       <View style={styles.row}>
         <View style={styles.day}>
           <Dropdown
             value={draft.day !== null ? String(draft.day) : null}
             options={days.map((d) => ({ label: String(d) }))}
             placeholder="Day"
-            color={t.weight}
+            compact
             accessibilityLabel="Birth day"
             onSelect={(label) => update({ day: Number(label) })}
           />
@@ -101,7 +101,7 @@ export function BirthDateField({
             value={draft.month !== null ? MONTH_NAMES[draft.month] : null}
             options={MONTH_NAMES.map((m) => ({ label: m }))}
             placeholder="Month"
-            color={t.weight}
+            compact
             accessibilityLabel="Birth month"
             onSelect={(label) => update({ month: MONTH_NAMES.indexOf(label) })}
           />
@@ -111,28 +111,11 @@ export function BirthDateField({
             value={draft.year !== null ? String(draft.year) : null}
             options={years.map((y) => ({ label: String(y) }))}
             placeholder="Year"
-            color={t.weight}
+            compact
             accessibilityLabel="Birth year"
             onSelect={(label) => update({ year: Number(label) })}
           />
         </View>
-      </View>
-      <View style={styles.footer}>
-        <Muted style={styles.hint}>
-          {value !== null
-            ? `${yearsBetween(value, today)} years old. Your age updates by itself on your birthday.`
-            : 'Your birth date, so your age stays up to date by itself.'}
-        </Muted>
-        {value !== null ? (
-          <Pressable
-            onPress={() => setEditing(false)}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Done editing birth date"
-            style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
-            <Text style={[styles.done, { color: t.weight }]}>Done</Text>
-          </Pressable>
-        ) : null}
       </View>
     </>
   );
@@ -140,24 +123,8 @@ export function BirthDateField({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
-  day: { flex: 2 },
+  day: { flex: 3 },
   month: { flex: 4 },
   year: { flex: 3 },
-  // Lined up with the number fields below it: a box, then the unit.
-  ageLine: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  unit: { fontSize: 16, minWidth: 70 },
-  ageBox: {
-    flex: 1,
-    borderRadius: 12,
-    height: 48,
-    paddingLeft: 14,
-    paddingRight: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  age: { flex: 1, fontSize: 17 },
-  edit: { padding: 8 },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  hint: { flex: 1 },
-  done: { fontSize: 15, fontWeight: '700' },
+  age: { fontSize: 16 },
 });

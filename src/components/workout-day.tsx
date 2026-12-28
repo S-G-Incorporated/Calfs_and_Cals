@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { addDays, type DateKey, weekStart } from '@/lib/dates';
 import { parseNumber, useStore } from '@/lib/store';
@@ -8,25 +7,17 @@ import { useTheme } from '@/lib/theme';
 import {
   bestSet,
   CARDIO_ACTIVITIES,
+  countWorkouts,
   describeCardio,
   describeDay,
   describeSet,
   EXERCISES,
   formatDuration,
   isStrength,
-  trainingDays,
 } from '@/lib/workouts';
 
 import { Dropdown } from './dropdown';
-import { Button, Card, Chip, Entry, Field, Muted, ProgressBar } from './ui';
-
-const CARDIO_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
-  Run: 'walk',
-  Cycle: 'bicycle',
-  Stairs: 'trending-up',
-  Walk: 'footsteps',
-  Swim: 'water',
-};
+import { BigStat, Button, Chip, Entry, Field, Muted, ProgressBar, Section } from './ui';
 
 /** Training for a single day: log strength sets and cardio, and see the day's entries. */
 export function WorkoutDayView({ date }: { date: DateKey }) {
@@ -39,9 +30,9 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
 
   const monday = weekStart(date);
   const sunday = addDays(monday, 6);
-  const weekDays = trainingDays(data.workouts, monday, sunday);
+  const weekCount = countWorkouts(data, monday, sunday);
   const goal = data.goals.weeklyWorkouts;
-  const goalReached = goal !== null && weekDays >= goal;
+  const goalReached = goal !== null && weekCount >= goal;
 
   // Strength: the last exercise logged is preselected so a session continues with one tap less.
   const lastSet = [...data.workouts].reverse().find(isStrength);
@@ -94,37 +85,21 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
   const daySummary = describeDay(workouts);
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={90}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag">
-        <Card>
-          <View style={styles.summaryRow}>
-            <Text style={[styles.big, { color: t.text }]}>
-              {weekDays}
-              <Text style={[styles.bigUnit, { color: t.textSecondary }]}>
-                {goal !== null ? ` / ${goal}` : ''} training {weekDays === 1 && goal === null ? 'day' : 'days'} this week
-              </Text>
-            </Text>
-            {goal !== null ? (
-              <Text style={[styles.remaining, { color: goalReached ? t.good : t.textSecondary }]}>
-                {goalReached ? 'Goal reached' : `${goal - weekDays} to go`}
-              </Text>
-            ) : null}
-          </View>
-          {goal !== null ? <ProgressBar fraction={weekDays / goal} color={t.workout} /> : null}
-          <Muted>{daySummary ? `This day: ${daySummary}` : 'Nothing logged on this day yet.'}</Muted>
-        </Card>
+    <>
+        <Section>
+          <BigStat
+            value={String(weekCount)}
+            unit={goal !== null ? `/ ${goal} workouts this week` : `${weekCount === 1 ? 'workout' : 'workouts'} this week`}
+            status={goal === null ? undefined : goalReached ? 'Goal reached' : `${goal - weekCount} to go`}
+          />
+          {goal !== null ? <ProgressBar fraction={weekCount / goal} /> : null}
+          <Muted>{daySummary ?? 'Nothing logged this day'}</Muted>
+        </Section>
 
         {sessions.length > 0 ? (
-          <Card title="Workouts">
+          <Section title="Workouts">
             {sessions.map((s) => (
               <View key={s.id} style={styles.sessionRow}>
-                <Ionicons name="stopwatch-outline" size={18} color={t.workout} />
                 <Text style={[styles.sessionName, { color: t.text }]} numberOfLines={1}>
                   {s.routineName}
                 </Text>
@@ -133,15 +108,14 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
                 </Text>
               </View>
             ))}
-          </Card>
+          </Section>
         ) : null}
 
-        <Card title="Strength">
+        <Section title="Strength">
           <Dropdown
             value={exercise}
             options={exercises}
             placeholder="Choose an exercise"
-            color={t.workout}
             accessibilityLabel="Exercise"
             addPlaceholder="Exercise name"
             onSelect={selectExercise}
@@ -159,7 +133,6 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
               placeholder="reps"
               keyboardType="number-pad"
               returnKeyType="done"
-              onSubmitEditing={submitSet}
               accessibilityLabel="Repetitions"
             />
             <Field
@@ -169,12 +142,10 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
               placeholder="kg"
               keyboardType="decimal-pad"
               returnKeyType="done"
-              onSubmitEditing={submitSet}
               accessibilityLabel="Weight in kilograms"
             />
             <Button
               label="Add set"
-              color={t.workout}
               disabled={exercise === null || reps === null || kg === null}
               onPress={submitSet}
             />
@@ -197,7 +168,7 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
               {best ? (
                 <>
                   {target !== null ? (
-                    <ProgressBar fraction={best.kg / target} color={best.kg >= target ? t.good : t.workout} />
+                    <ProgressBar fraction={best.kg / target} />
                   ) : null}
                   <Muted>
                     Best so far: {describeSet(best)}
@@ -209,21 +180,18 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
                   </Muted>
                 </>
               ) : (
-                <Muted>No sets of {exercise} logged yet.</Muted>
+                <Muted>No sets logged yet</Muted>
               )}
             </>
-          ) : (
-            <Muted>Pick an exercise, then log each set with reps and weight.</Muted>
-          )}
-        </Card>
+          ) : null}
+        </Section>
 
-        <Card title="Cardio">
+        <Section title="Cardio">
           <View style={styles.chips}>
             {CARDIO_ACTIVITIES.map((a) => (
               <Chip
                 key={a}
                 label={a}
-                color={t.workout}
                 selected={a === activity}
                 onPress={() => setActivity(a)}
               />
@@ -237,7 +205,6 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
               placeholder="km"
               keyboardType="decimal-pad"
               returnKeyType="done"
-              onSubmitEditing={submitCardio}
               accessibilityLabel="Distance in kilometres"
             />
             <Field
@@ -247,27 +214,22 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
               placeholder="min"
               keyboardType="number-pad"
               returnKeyType="done"
-              onSubmitEditing={submitCardio}
               accessibilityLabel="Time in minutes"
             />
             <Button
               label="Add"
-              color={t.workout}
               disabled={km === null && minutes === null}
               onPress={submitCardio}
             />
           </View>
-          <Muted>Enter distance, time or both.</Muted>
-        </Card>
+        </Section>
 
         {workouts.length > 0 ? (
-          <Card title="Logged">
+          <Section title="Logged">
             {[...workouts].reverse().map((w) =>
               w.kind === 'strength' ? (
                 <Entry
                   key={w.id}
-                  icon="barbell"
-                  color={t.workout}
                   label={w.exercise}
                   value={describeSet(w)}
                   onRemove={() => removeWorkout(w.id)}
@@ -275,30 +237,21 @@ export function WorkoutDayView({ date }: { date: DateKey }) {
               ) : (
                 <Entry
                   key={w.id}
-                  icon={CARDIO_ICONS[w.activity] ?? 'fitness'}
-                  color={t.workout}
                   label={w.activity}
                   value={describeCardio(w)}
                   onRemove={() => removeWorkout(w.id)}
                 />
               ),
             )}
-          </Card>
+          </Section>
         ) : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { padding: 16, gap: 16, paddingBottom: 32 },
   row: { flexDirection: 'row', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  summaryRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  big: { fontSize: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  bigUnit: { fontSize: 16, fontWeight: '500' },
-  remaining: { fontSize: 15, fontWeight: '700' },
   targetRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   targetLabel: { fontSize: 15 },
   sessionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

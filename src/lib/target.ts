@@ -75,3 +75,16 @@ export function listWords(words: string[]): string {
   if (words.length <= 1) return words.join('');
   return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 }
+
+/** How far along the way from the first logged weight to the target, from 0 to 1. */
+export function targetProgress(data: Data, today: DateKey): number {
+  const target = data.goals.targetWeight;
+  const current = latestWeight(data.weights, today);
+  const firstDate = Object.keys(data.weights).sort()[0];
+  if (target === null || current === null || firstDate === undefined) return 0;
+  const start = data.weights[firstDate];
+  // Reached when the current weight is at the target or has passed it coming from the start weight.
+  const reached = start >= target ? current <= target : current >= target;
+  if (reached) return 1;
+  return start === target ? 0 : Math.max(0, (start - current) / (start - target));
+}

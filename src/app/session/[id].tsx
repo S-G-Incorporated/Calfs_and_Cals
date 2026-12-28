@@ -3,19 +3,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { type ReactNode, useState } from 'react';
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
 import { Dropdown } from '@/components/dropdown';
-import { Button, Card, Field, Muted } from '@/components/ui';
+import { Button, Field, Muted, Screen, Section, TextButton } from '@/components/ui';
 import { parseWhen, type WhenDraft, whenFromSession, WorkoutWhenFields } from '@/components/workout-when';
+import { confirm } from '@/lib/confirm';
 import {
   newId,
   parseAmount,
@@ -62,17 +59,6 @@ function toEntries(groups: Group[]): WorkoutEntry[] {
       return reps === null ? [] : [{ kind: 'strength' as const, exercise: g.name, reps: Math.round(reps), kg: parseAmount(s.kg) ?? 0 }];
     });
   });
-}
-
-function confirm(title: string, message: string, ok: string, onOk: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n${message}`)) onOk();
-    return;
-  }
-  Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: ok, style: 'destructive', onPress: onOk },
-  ]);
 }
 
 /** Edit a finished workout: its name, when it happened, and every logged set and cardio. */
@@ -143,15 +129,8 @@ function SessionEditor({ session, workouts }: { session: Session; workouts: Work
   return (
     <>
       <Stack.Screen options={{ title: 'Edit workout' }} />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={90}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag">
-          <Card title="Workout">
+      <Screen>
+          <Section title="Workout">
             <Labeled label="Name">
               <Field value={name} onChangeText={setName} placeholder="Name" accessibilityLabel="Workout name" />
             </Labeled>
@@ -159,10 +138,10 @@ function SessionEditor({ session, workouts }: { session: Session; workouts: Work
             {'error' in whenResult ? (
               <Text style={[styles.error, { color: t.bad }]}>{whenResult.error}</Text>
             ) : null}
-          </Card>
+          </Section>
 
           {groups.map((g) => (
-            <Card
+            <Section
               key={g.id}
               right={
                 <Pressable
@@ -180,7 +159,6 @@ function SessionEditor({ session, workouts }: { session: Session; workouts: Work
                     value={g.name}
                     options={exerciseOptions}
                     placeholder="Exercise"
-                    color={t.workout}
                     accessibilityLabel="Exercise"
                     addPlaceholder="Exercise name"
                     onSelect={(exercise) => update(g.id, (x) => ({ ...x, name: exercise }))}
@@ -220,17 +198,11 @@ function SessionEditor({ session, workouts }: { session: Session; workouts: Work
                         accessibilityRole="button"
                         accessibilityLabel={`Remove set ${index + 1} of ${g.name}`}
                         style={styles.removeSpace}>
-                        <Ionicons name="close-circle" size={22} color={t.textSecondary} />
+                        <Ionicons name="close" size={20} color={t.textSecondary} />
                       </Pressable>
                     </View>
                   ))}
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => addSet(g.id)}
-                    style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-                    <Ionicons name="add" size={18} color={t.workout} />
-                    <Text style={[styles.linkLabel, { color: t.workout }]}>Add set</Text>
-                  </Pressable>
+                  <TextButton label="Add set" icon="add" onPress={() => addSet(g.id)} />
                 </>
               ) : (
                 <>
@@ -238,7 +210,6 @@ function SessionEditor({ session, workouts }: { session: Session; workouts: Work
                     value={g.name}
                     options={CARDIO_ACTIVITIES.map((label) => ({ label }))}
                     placeholder="Activity"
-                    color={t.workout}
                     accessibilityLabel="Cardio"
                     onSelect={(activity) => update(g.id, (x) => ({ ...x, name: activity }))}
                   />
@@ -266,15 +237,14 @@ function SessionEditor({ session, workouts }: { session: Session; workouts: Work
                   </View>
                 </>
               )}
-            </Card>
+            </Section>
           ))}
 
-          <Card title="Add to this workout">
+          <Section title="Add">
             <Dropdown
               value={null}
               options={exerciseOptions}
               placeholder="+ Add exercise"
-              color={t.workout}
               accessibilityLabel="Exercise"
               addPlaceholder="Exercise name"
               onSelect={(exercise) =>
@@ -290,26 +260,20 @@ function SessionEditor({ session, workouts }: { session: Session; workouts: Work
               value={null}
               options={CARDIO_ACTIVITIES.map((label) => ({ label }))}
               placeholder="+ Add cardio"
-              color={t.workout}
               accessibilityLabel="Cardio"
               onSelect={(activity) =>
                 setGroups((list) => [...list, { id: newId(), kind: 'cardio', name: activity, km: '', minutes: '' }])
               }
             />
-          </Card>
+          </Section>
 
-          <Button label="Save changes" color={t.workout} disabled={!canSave} onPress={save} />
-          {entries.length === 0 ? (
-            <Muted style={styles.center}>Add at least one set with reps, or a cardio entry.</Muted>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            onPress={remove}
-            style={({ pressed }) => [styles.delete, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={[styles.deleteLabel, { color: t.bad }]}>Delete workout</Text>
-          </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <View style={styles.actions}>
+            <Button label="Save changes" disabled={!canSave} onPress={save} />
+          </View>
+          <View style={styles.delete}>
+            <TextButton label="Delete workout" tone="bad" center onPress={remove} />
+          </View>
+        </Screen>
     </>
   );
 }
@@ -325,16 +289,12 @@ function Labeled({ label, children }: { label: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: 16, gap: 16, paddingBottom: 48 },
+  actions: { paddingTop: 20 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   labeled: { flex: 1, gap: 4 },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   index: { width: 20, fontSize: 15, fontWeight: '700', textAlign: 'center' },
   removeSpace: { width: 24, alignItems: 'center' },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
-  linkLabel: { fontSize: 15, fontWeight: '600' },
   error: { fontSize: 13 },
-  center: { textAlign: 'center' },
-  delete: { alignSelf: 'center', padding: 8 },
-  deleteLabel: { fontSize: 16, fontWeight: '600' },
+  delete: { paddingTop: 12 },
 });

@@ -3,18 +3,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { type ReactNode, useState } from 'react';
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
 import { Dropdown } from '@/components/dropdown';
-import { Button, Card, Field, Muted } from '@/components/ui';
+import { Button, Field, Muted, Screen, Section, TextButton } from '@/components/ui';
+import { confirm } from '@/lib/confirm';
 import { newId, parseNumber, type RoutineExercise, useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { CARDIO_ACTIVITIES, EXERCISES } from '@/lib/workouts';
@@ -85,14 +82,7 @@ export default function RoutineEditorScreen() {
       removeRoutine(existing.id);
       router.back();
     };
-    if (Platform.OS === 'web') {
-      remove();
-      return;
-    }
-    Alert.alert('Delete routine?', `"${existing.name}" will be removed.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: remove },
-    ]);
+    confirm('Delete routine?', `"${existing.name}" will be removed.`, 'Delete', remove);
   };
 
   const numberField = (row: Draft, key: string, label: string, value: string, decimal: boolean) => (
@@ -111,15 +101,8 @@ export default function RoutineEditorScreen() {
   return (
     <>
       <Stack.Screen options={{ title: existing ? 'Edit routine' : 'New routine' }} />
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={90}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag">
-          <Card title="Name">
+      <Screen>
+          <Section title="Name">
             <Field
               value={name}
               onChangeText={setName}
@@ -128,11 +111,11 @@ export default function RoutineEditorScreen() {
               autoFocus={!existing}
               accessibilityLabel="Routine name"
             />
-          </Card>
+          </Section>
 
-          <Card title="Exercises">
+          <Section title="Exercises">
             {rows.length === 0 ? (
-              <Muted>Add the strength exercises and cardio this routine is made of.</Muted>
+              <Muted>No exercises yet</Muted>
             ) : null}
             {rows.map((row, index) => (
               <View key={row.id} style={[styles.exercise, { borderColor: t.border }]}>
@@ -140,7 +123,7 @@ export default function RoutineEditorScreen() {
                   <Ionicons
                     name={row.kind === 'strength' ? 'barbell' : 'heart'}
                     size={18}
-                    color={t.workout}
+                    color={t.primary}
                   />
                   <Text style={[styles.exerciseName, { color: t.text }]} numberOfLines={1}>
                     {row.name}
@@ -157,7 +140,7 @@ export default function RoutineEditorScreen() {
                     disabled={index === rows.length - 1}
                     onPress={() => moveRow(index, 1)}
                   />
-                  <IconButton icon="close-circle" label={`Remove ${row.name}`} onPress={() => removeRow(row.id)} />
+                  <IconButton icon="close" label={`Remove ${row.name}`} onPress={() => removeRow(row.id)} />
                 </View>
                 <View style={styles.numbers}>
                   {row.kind === 'strength' ? (
@@ -179,7 +162,6 @@ export default function RoutineEditorScreen() {
               value={null}
               options={exerciseOptions}
               placeholder="+ Add exercise"
-              color={t.workout}
               accessibilityLabel="Exercise"
               addPlaceholder="Exercise name"
               onSelect={addStrength}
@@ -190,26 +172,20 @@ export default function RoutineEditorScreen() {
               value={null}
               options={CARDIO_ACTIVITIES.map((label) => ({ label }))}
               placeholder="+ Add cardio"
-              color={t.workout}
               accessibilityLabel="Cardio"
               onSelect={addCardio}
             />
-          </Card>
+          </Section>
 
-          <Button label="Done" color={t.workout} disabled={!canSave} onPress={done} />
-          {!canSave ? (
-            <Muted style={styles.center}>Give the routine a name and at least one exercise.</Muted>
-          ) : null}
+          <View style={styles.actions}>
+            <Button label="Save routine" disabled={!canSave} onPress={done} />
+          </View>
           {existing ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={confirmDelete}
-              style={({ pressed }) => [styles.delete, { opacity: pressed ? 0.6 : 1 }]}>
-              <Text style={[styles.deleteLabel, { color: t.bad }]}>Delete routine</Text>
-            </Pressable>
+            <View style={styles.delete}>
+            <TextButton label="Delete routine" tone="bad" center onPress={confirmDelete} />
+          </View>
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </Screen>
     </>
   );
 }
@@ -249,14 +225,11 @@ function IconButton({
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { padding: 16, gap: 16, paddingBottom: 48 },
+  actions: { paddingTop: 20 },
   exercise: { gap: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   exerciseHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   exerciseName: { flex: 1, fontSize: 16, fontWeight: '700' },
   numbers: { flexDirection: 'row', gap: 8 },
   labeled: { flex: 1, gap: 4 },
-  center: { textAlign: 'center' },
-  delete: { alignSelf: 'center', padding: 8 },
-  deleteLabel: { fontSize: 16, fontWeight: '600' },
+  delete: { paddingTop: 12 },
 });

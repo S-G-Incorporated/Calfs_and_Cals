@@ -11,7 +11,6 @@ describe('loading saved data', () => {
       activity: null,
       targetDate: null,
       startPage: null,
-      startPageAsked: false,
     });
   });
 

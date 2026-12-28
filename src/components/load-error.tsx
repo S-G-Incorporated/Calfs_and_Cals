@@ -17,10 +17,10 @@ export function LoadError({ onRetry, onStartOver }: { onRetry: () => void; onSta
         Your saved data has not been changed or deleted. Try again, or close the app and open it
         again.
       </Muted>
-      <Button label="Try again" color={t.calories} onPress={onRetry} />
+      <Button label="Try again" onPress={onRetry} />
       <Button
         label="Delete data and start over"
-        color={t.textSecondary}
+        variant="secondary"
         onPress={() =>
           confirm(
             'Delete all data?',

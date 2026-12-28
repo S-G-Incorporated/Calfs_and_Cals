@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -6,10 +7,10 @@ import type { DateKey } from '@/lib/dates';
 import { parseNumber, useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 
-import { Button, Card, Field, Muted } from './ui';
+import { Button, Field, Muted } from './ui';
 
 /** Body weight for one day. The same value appears in the profile, and edits there show up here. */
-export function WeightInputCard({ date, title = 'Weight' }: { date: DateKey; title?: string }) {
+export function WeightInput({ date }: { date: DateKey }) {
   const t = useTheme();
   const { data, setWeight } = useStore();
   const savedWeight = data.weights[date] ?? null;
@@ -27,37 +28,42 @@ export function WeightInputCard({ date, title = 'Weight' }: { date: DateKey; tit
   );
 
   const weight = parseNumber(weightText);
-  const weightChanged = weight !== savedWeight;
-  const submitWeight = () => {
+  const changed = weight !== savedWeight;
+  const submit = () => {
     if (weightText.trim() === '') setWeight(date, null);
     else if (weight !== null) setWeight(date, weight);
   };
 
   return (
-    <Card title={title}>
-      <View style={styles.row}>
-        <Field
-          flex={1}
-          value={weightText}
-          onChangeText={setWeightText}
-          placeholder="kg"
-          keyboardType="decimal-pad"
-          returnKeyType="done"
-          onSubmitEditing={submitWeight}
-          accessibilityLabel="Weight in kilograms"
-        />
+    <View style={styles.row}>
+      <Field
+        flex={1}
+        value={weightText}
+        onChangeText={setWeightText}
+        placeholder="kg"
+        keyboardType="decimal-pad"
+        returnKeyType="done"
+        onSubmitEditing={submit}
+        accessibilityLabel="Weight in kilograms"
+      />
+      {savedWeight !== null && !changed ? (
+        // A status rather than a disabled button, which looked as if it had been pressed.
+        <View style={styles.saved}>
+          <Ionicons name="checkmark" size={18} color={t.textSecondary} />
+          <Muted>Saved</Muted>
+        </View>
+      ) : (
         <Button
-          label={weightChanged ? 'Save' : 'Saved'}
-          color={t.weight}
-          disabled={!weightChanged || (weight === null && weightText.trim() !== '')}
-          onPress={submitWeight}
+          label="Save"
+          disabled={!changed || (weight === null && weightText.trim() !== '')}
+          onPress={submit}
         />
-      </View>
-      <Muted>Also shown in your profile, where your BMI is calculated.</Muted>
-    </Card>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12 },
 });

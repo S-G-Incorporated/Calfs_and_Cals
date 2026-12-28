@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
+
+import { Muted } from './ui';
 
 export const DISCLAIMER =
   'We are not doctors, dietitians or certified coaches. The goals, calorie budgets and advice ' +
@@ -18,33 +19,13 @@ export function Disclaimer({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <Text style={[styles.compact, { color: t.textSecondary }]}>
-        Not medical or professional advice. Recommendations are based on our own experience.
+        Not medical advice. Based on our own experience.
       </Text>
     );
   }
-  return (
-    <View
-      accessibilityRole="text"
-      style={[styles.box, { backgroundColor: t.field, borderColor: t.border }]}>
-      <Ionicons name="information-circle-outline" size={20} color={t.textSecondary} />
-      <View style={styles.textCol}>
-        <Text style={[styles.title, { color: t.text }]}>Not professional advice</Text>
-        <Text style={[styles.body, { color: t.textSecondary }]}>{DISCLAIMER}</Text>
-      </View>
-    </View>
-  );
+  return <Muted>{DISCLAIMER}</Muted>;
 }
 
 const styles = StyleSheet.create({
-  box: {
-    flexDirection: 'row',
-    gap: 10,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  textCol: { flex: 1, gap: 4 },
-  title: { fontSize: 14, fontWeight: '700' },
-  body: { fontSize: 13, lineHeight: 18 },
-  compact: { fontSize: 12, textAlign: 'center', lineHeight: 16 },
+  compact: { fontSize: 12, textAlign: 'center', lineHeight: 16, paddingTop: 24 },
 });

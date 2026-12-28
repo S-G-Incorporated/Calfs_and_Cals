@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { useTheme } from '@/lib/theme';
 
-import { Card, Muted } from './ui';
+import { Muted } from './ui';
 
 const OFF_URL = 'https://openfoodfacts.org';
 const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1.0/';
@@ -25,7 +25,7 @@ function TextLink({ label, url }: { label: string; url: string }) {
 /** Credits Open Food Facts and its licenses, as ODbL section 4.3 and their terms of use require. */
 export function DataSources() {
   return (
-    <Card title="Food data">
+    <>
       <Muted>
         Nutrition data for scanned barcodes comes from{' '}
         <TextLink label="Open Food Facts" url={OFF_URL} />, a free database that anyone can
@@ -40,7 +40,7 @@ export function DataSources() {
         The data may contain errors or be incomplete, and must not be used for medical purposes.
         Check the packaging if you have an allergy or a medical condition.
       </Muted>
-    </Card>
+    </>
   );
 }
 

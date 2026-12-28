@@ -1,36 +1,30 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ACTIVITY_LEVELS, bmi, bmiCategory, healthyWeightRange } from '@/lib/body';
-import { formatDate, formatRelative, useToday } from '@/lib/dates';
+import { confirm } from '@/lib/confirm';
+import { formatRelative, useToday } from '@/lib/dates';
+import { MODE_LABEL, type Mode } from '@/lib/mode';
 import { useStore } from '@/lib/store';
-import { describeDaysLeft, targetStatus } from '@/lib/target';
-import { useTheme } from '@/lib/theme';
+import { targetStatus } from '@/lib/target';
 
 import { BirthDateField } from './birth-date-field';
 import { DataSources } from './data-sources';
 import { Disclaimer } from './disclaimer';
-import { StartPagePicker } from './start-page-picker';
-import { Card, Chip, Muted, NumberField } from './ui';
+import { TargetPlan } from './target-plan';
+import { BigStat, Chip, Disclosure, Muted, NumberField, Screen, Section, Segmented, TextButton } from './ui';
 
-/** Target weight plan, current weight, body details, BMI, and the launch preference. */
+const START_TABS: { value: Mode; label: string }[] = [
+  { value: 'calories', label: MODE_LABEL.calories },
+  { value: 'train', label: MODE_LABEL.train },
+];
+
+/** Target weight plan, body details, BMI, the launch preference, and deleting all data. */
 export function ProfileScreen() {
-  const t = useTheme();
   const today = useToday();
-  const { data, resetCount, setProfile, setWeight } = useStore();
+  const { data, resetCount, setProfile, setWeight, clearAll } = useStore();
 
   const { heightCm: height, sex, birthDate, activity } = data.profile;
-  const status = targetStatus(data, today);
-  const weight = status.weight;
+  const { weight, target } = targetStatus(data, today);
 
   // The date the shown weight was logged, when it is not from today.
   const weightDate = Object.keys(data.weights)
@@ -39,178 +33,109 @@ export function ProfileScreen() {
     .pop();
 
   const current = height !== null && weight !== null ? bmi(weight, height) : null;
-  const atTarget = height !== null && status.target !== null ? bmi(status.target, height) : null;
+  const atTarget = height !== null && target !== null ? bmi(target, height) : null;
   const range = height !== null ? healthyWeightRange(height) : null;
   const activityLevel = ACTIVITY_LEVELS.find((a) => a.value === activity);
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={90}>
-      <ScrollView
-        key={resetCount}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag">
-        <TargetCard status={status} />
+    <Screen key={resetCount}>
+      <Section title="Target weight">
+        <TargetPlan />
+      </Section>
 
-        <Card title="Weight">
-          <NumberField
-            value={weight}
-            unit="kg"
-            decimal
-            accessibilityLabel="Current weight in kilograms"
-            onChange={(v) => setWeight(today, v)}
-          />
-          <Muted>
-            {weight === null
-              ? 'Saved as today’s weight and shown on the calories page as well.'
-              : weightDate === today
-                ? 'Logged today. Changing it here also changes it on the calories page.'
-                : `Last logged ${formatRelative(weightDate ?? today, today).toLowerCase()}. Typing a new value logs it for today.`}
-          </Muted>
-        </Card>
+      <Section title="Body">
+        <NumberField
+          label="Weight today"
+          value={weight}
+          unit="kg"
+          decimal
+          accessibilityLabel="Current weight in kilograms"
+          onChange={(v) => setWeight(today, v)}
+        />
+        {weightDate !== undefined && weightDate !== today ? (
+          <Muted>From {formatRelative(weightDate, today)}</Muted>
+        ) : null}
+        <NumberField
+          label="Height"
+          value={height}
+          unit="cm"
+          onChange={(v) => setProfile({ heightCm: v === null ? null : Math.round(v) })}
+        />
+        <BirthDateField value={birthDate} onChange={(date) => setProfile({ birthDate: date })} />
+        <Segmented
+          options={[
+            { value: 'male', label: 'Male' },
+            { value: 'female', label: 'Female' },
+          ]}
+          value={sex}
+          onChange={(value) => setProfile({ sex: value })}
+        />
+      </Section>
 
-        <Card title="About you">
-          <View style={styles.chips}>
-            <Chip label="Male" color={t.weight} selected={sex === 'male'} onPress={() => setProfile({ sex: 'male' })} />
-            <Chip label="Female" color={t.weight} selected={sex === 'female'} onPress={() => setProfile({ sex: 'female' })} />
-          </View>
-          <BirthDateField value={birthDate} onChange={(date) => setProfile({ birthDate: date })} />
-          <NumberField
-            value={height}
-            unit="cm"
-            accessibilityLabel="Height in centimetres"
-            onChange={(v) => setProfile({ heightCm: v === null ? null : Math.round(v) })}
-          />
-          <Muted>Used only to estimate how many calories your body uses in a day.</Muted>
-        </Card>
+      <Section title="Activity level">
+        <View style={styles.chips}>
+          {ACTIVITY_LEVELS.map((level) => (
+            <Chip
+              key={level.value}
+              label={level.label}
+              selected={activity === level.value}
+              onPress={() => setProfile({ activity: level.value })}
+            />
+          ))}
+        </View>
+        {activityLevel ? <Muted>{activityLevel.hint}</Muted> : null}
+      </Section>
 
-        <Card title="Activity level">
-          <View style={styles.chips}>
-            {ACTIVITY_LEVELS.map((level) => (
-              <Chip
-                key={level.value}
-                label={level.label}
-                color={t.weight}
-                selected={activity === level.value}
-                onPress={() => setProfile({ activity: level.value })}
-              />
-            ))}
-          </View>
-          <Muted>{activityLevel ? activityLevel.hint : 'How much you move in a normal week, training included.'}</Muted>
-        </Card>
-
-        <Card title="BMI">
-          {current !== null ? (
-            <>
-              <View style={styles.bmiRow}>
-                <Text style={[styles.big, { color: t.text }]}>{current.toFixed(1)}</Text>
-                <Text style={[styles.bigClass, { color: t.weight }]}>{bmiCategory(current)}</Text>
-              </View>
-              {range ? (
-                <Muted>
-                  A healthy range for your height is {range.min}–{range.max} kg.
-                </Muted>
-              ) : null}
-              {atTarget !== null ? (
-                <Muted>
-                  Your target weight gives a BMI of {atTarget.toFixed(1)} ({bmiCategory(atTarget).toLowerCase()}).
-                </Muted>
-              ) : null}
-            </>
-          ) : (
-            <Muted>Enter your height and weight to see your BMI.</Muted>
-          )}
-          <Muted>
-            BMI is a rough indicator for adults and does not account for muscle mass or build.
-          </Muted>
-        </Card>
-
-        <Card title="Open on launch">
-          <StartPagePicker />
-        </Card>
-
-        <DataSources />
-
-        <Disclaimer />
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
-}
-
-/** Summary of the target weight plan; tapping it opens the screen where it is set. */
-function TargetCard({ status }: { status: ReturnType<typeof targetStatus> }) {
-  const t = useTheme();
-  const { data } = useStore();
-  const { target, kgToChange, daysLeft, plan } = status;
-  const goalInUse = plan !== null && data.goals.dailyCalories === plan.dailyCalories;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Target weight"
-      onPress={() => router.push('/target')}
-      style={({ pressed }) => [styles.targetCard, { backgroundColor: t.card, opacity: pressed ? 0.7 : 1 }]}>
-      <View style={styles.targetHeader}>
-        <Text style={[styles.cardTitle, { color: t.text }]}>Target weight</Text>
-        <Ionicons name="chevron-forward" size={20} color={t.textSecondary} />
-      </View>
-      {target === null ? (
-        <Muted>No target yet. Tap to set a target weight and the date you want to reach it.</Muted>
-      ) : (
-        <>
-          <View style={styles.bmiRow}>
-            <Text style={[styles.big, { color: t.text }]}>{target} kg</Text>
-            {kgToChange !== null && Math.abs(kgToChange) >= 0.05 ? (
-              <Text style={[styles.bigClass, { color: t.weight }]}>
-                {Math.abs(kgToChange).toFixed(1)} kg to {kgToChange > 0 ? 'lose' : 'gain'}
-              </Text>
-            ) : kgToChange !== null ? (
-              <Text style={[styles.bigClass, { color: t.good }]}>Reached</Text>
+      <Section title="BMI">
+        {current !== null ? (
+          <>
+            <BigStat value={current.toFixed(1)} unit="" status={bmiCategory(current)} />
+            {range ? (
+              <Muted>
+                Healthy for your height: {range.min}–{range.max} kg
+              </Muted>
             ) : null}
-          </View>
-          {daysLeft !== null && data.profile.targetDate !== null ? (
-            <Muted>
-              {formatDate(data.profile.targetDate)} · {describeDaysLeft(daysLeft)}
-            </Muted>
-          ) : (
-            <Muted>No target date yet. Tap to pick one.</Muted>
-          )}
-          {plan !== null ? (
-            <View style={[styles.budget, { backgroundColor: t.field }]}>
-              <Ionicons name="restaurant" size={18} color={t.calories} />
-              <Text style={[styles.budgetText, { color: t.text }]}>
-                Up to {plan.dailyCalories.toLocaleString()} kcal a day
-                {goalInUse ? ' · your daily goal' : ''}
-              </Text>
-            </View>
-          ) : daysLeft !== null && daysLeft <= 0 ? (
-            <Muted>Tap to pick a new target date.</Muted>
-          ) : null}
-        </>
-      )}
-    </Pressable>
+            {atTarget !== null ? (
+              <Muted>
+                At your target: {atTarget.toFixed(1)} ({bmiCategory(atTarget).toLowerCase()})
+              </Muted>
+            ) : null}
+            <Muted>BMI does not account for muscle mass or build.</Muted>
+          </>
+        ) : (
+          <Muted>Needs height and weight</Muted>
+        )}
+      </Section>
+
+      <Section title="Open app on">
+        <Segmented
+          options={START_TABS}
+          value={data.profile.startPage ?? 'calories'}
+          onChange={(value) => setProfile({ startPage: value })}
+        />
+      </Section>
+
+      <Disclosure title="About and food data">
+        <Disclaimer />
+        <DataSources />
+        <Muted>Everything is stored on this phone only. There is no account and no backup.</Muted>
+      </Disclosure>
+
+      <View style={styles.delete}>
+        <TextButton
+          label="Delete all data"
+          tone="bad"
+          center
+          onPress={() =>
+            confirm('Delete all data?', 'This removes every entry and goal from this phone.', 'Delete', clearAll)
+          }
+        />
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { padding: 16, gap: 16, paddingBottom: 32 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  bmiRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' },
-  big: { fontSize: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  bigClass: { fontSize: 17, fontWeight: '700' },
-  targetCard: { borderRadius: 16, padding: 16, gap: 12 },
-  targetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  cardTitle: { fontSize: 17, fontWeight: '700' },
-  budget: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 12,
-    padding: 12,
-  },
-  budgetText: { fontSize: 15, fontWeight: '600', flex: 1 },
+  delete: { paddingTop: 24 },
 });

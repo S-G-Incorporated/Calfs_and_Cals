@@ -1,6 +1,5 @@
 import { FOOD_CATEGORIES } from '@/lib/foods';
 import { useStore } from '@/lib/store';
-import { useTheme } from '@/lib/theme';
 
 import { Dropdown } from './dropdown';
 
@@ -14,7 +13,6 @@ export function CategoryPicker({
   value: string | null;
   onChange: (category: string | null) => void;
 }) {
-  const t = useTheme();
   const { data, addCategory, removeCategory } = useStore();
 
   const options = [
@@ -28,7 +26,6 @@ export function CategoryPicker({
       value={value ?? NONE}
       options={options}
       placeholder={NONE}
-      color={t.calories}
       accessibilityLabel="Category"
       addPlaceholder="Category name"
       onSelect={(label) => onChange(label === NONE ? null : label)}
