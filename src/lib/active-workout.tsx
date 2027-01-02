@@ -139,7 +139,7 @@ export function ActiveWorkoutProvider({ children }: { children: ReactNode }) {
     if (saved && saved !== LOAD_FAILED) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(saved)).catch(() => {});
   }, [saved]);
 
-  // Wiping all data also drops the workout in progress.
+  // Wiping or replacing all data also drops the workout in progress.
   const firstReset = useRef(resetCount);
   useEffect(() => {
     if (resetCount !== firstReset.current) setSaved((s) => (s ? { ...s, workout: null } : s));

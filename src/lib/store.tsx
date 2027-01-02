@@ -159,7 +159,7 @@ const EMPTY: Data = {
 
 type Store = {
   data: Data;
-  /** Bumped when all data is wiped, so screens can reset local input state. */
+  /** Bumped when all data is wiped or replaced, so screens can reset local input state. */
   resetCount: number;
   addFood: (date: DateKey, kcal: number, name: string, macros?: Macros) => void;
   /** Changes a logged food. Macros left out of `food` are cleared. */
@@ -192,6 +192,8 @@ type Store = {
   setWeight: (date: DateKey, kg: number | null) => void;
   setGoals: (goals: Partial<Goals>) => void;
   setProfile: (profile: Partial<Profile>) => void;
+  /** Swaps everything for the data from a backup. */
+  replaceAll: (data: Data) => void;
   clearAll: () => void;
 };
 
@@ -430,6 +432,10 @@ export function StoreProvider({
       }),
     setGoals: (goals) => update((d) => ({ ...d, goals: { ...d.goals, ...goals } })),
     setProfile: (profile) => update((d) => ({ ...d, profile: { ...d.profile, ...profile } })),
+    replaceAll: (next) => {
+      setData(next);
+      setResetCount((n) => n + 1);
+    },
     clearAll: () => {
       setData(EMPTY);
       setResetCount((n) => n + 1);

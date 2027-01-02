@@ -11,3 +11,9 @@ export function confirm(title: string, message: string, ok: string, onOk: () => 
     { text: ok, style: 'destructive', onPress: onOk },
   ]);
 }
+
+/** Shows a message with only an OK button. */
+export function notify(title: string, message: string) {
+  if (Platform.OS === 'web') window.alert(`${title}\n${message}`);
+  else Alert.alert(title, message);
+}
