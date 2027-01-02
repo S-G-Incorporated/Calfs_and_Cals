@@ -7,6 +7,7 @@ import { MODE_LABEL, type Mode } from '@/lib/mode';
 import { useStore } from '@/lib/store';
 import { targetStatus } from '@/lib/target';
 
+import { BackupControls } from './backup';
 import { BirthDateField } from './birth-date-field';
 import { DataSources } from './data-sources';
 import { Disclaimer } from './disclaimer';
@@ -18,7 +19,7 @@ const START_TABS: { value: Mode; label: string }[] = [
   { value: 'train', label: MODE_LABEL.train },
 ];
 
-/** Target weight plan, body details, BMI, the launch preference, and deleting all data. */
+/** Target weight plan, body details, BMI, the launch preference, backups, and deleting all data. */
 export function ProfileScreen() {
   const today = useToday();
   const { data, resetCount, setProfile, setWeight, clearAll } = useStore();
@@ -115,10 +116,15 @@ export function ProfileScreen() {
         />
       </Section>
 
+      <Section title="Backup">
+        <BackupControls />
+      </Section>
+
       <Disclosure title="About and food data">
         <Disclaimer />
         <DataSources />
-        <Muted>Everything is stored on this phone only. There is no account and no backup.</Muted>
+        <Muted>Everything is stored on this phone only. There is no account and no automatic
+          backup.</Muted>
       </Disclosure>
 
       <View style={styles.delete}>

@@ -17,7 +17,7 @@ Scan the QR code with Expo Go, or press `a` / `i` for an Android emulator / iOS 
   - **Calories** (opens first): today's calories against the daily max, adding food (scan, manual or saved), and the day's log, where entries can be edited.
   - **Training**: workouts this week against the weekly goal, and routines.
   - **Progress**: updating and following body weight, workouts per week, workout history, and calories on earlier days.
-- **Profile** holds the target weight plan, body details, BMI, which tab the app opens on, and deleting all data.
+- **Profile** holds the target weight plan, body details, BMI, which tab the app opens on, saving all data to a file and restoring it (for example on a new phone), and deleting all data.
 - Scanning, editing a routine, a workout in progress, and fixing a past day or workout open on top of these.
 
 ## Code
@@ -28,6 +28,7 @@ Scan the QR code with Expo Go, or press `a` / `i` for an Android emulator / iOS 
 - `src/components/charts.tsx` — bar and line charts drawn with `react-native-svg`
 - `src/lib/theme.ts` — colours for light and dark mode
 - `src/lib/store.tsx` — data model and on-device persistence
+- `src/lib/backup.ts` — the backup file format and the checks a file must pass before it is restored
 - `src/lib/dates.ts` — date helpers (days are `YYYY-MM-DD` keys in local time)
 
 Check changes with `npx tsc --noEmit` and `npx expo lint`.
