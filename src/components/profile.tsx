@@ -11,6 +11,7 @@ import { BackupControls } from './backup';
 import { BirthDateField } from './birth-date-field';
 import { DataSources } from './data-sources';
 import { Disclaimer } from './disclaimer';
+import { DonateRow } from './donate';
 import { TargetPlan } from './target-plan';
 import { BigStat, Chip, Disclosure, Muted, NumberField, Screen, Section, Segmented, TextButton } from './ui';
 
@@ -119,6 +120,8 @@ export function ProfileScreen() {
       <Section title="Backup">
         <BackupControls />
       </Section>
+
+      <DonateRow />
 
       <Disclosure title="About and food data">
         <Disclaimer />
